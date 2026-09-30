@@ -98,13 +98,60 @@ const successfulRows = computed<Row[]>(() => {
   }))
 })
 
+// Platform filter dropdown
+const selectedPlatform = ref<string>('all')
+
+const platformOptions = computed(() => {
+  const counts = new Map<string, number>()
+  for (const row of successfulRows.value) {
+    const p = (row.platform && row.platform !== 'generic')
+      ? row.platform.toUpperCase()
+      : row.site.split('.')[0]?.toUpperCase() || 'OTHER'
+    counts.set(p, (counts.get(p) || 0) + 1)
+  }
+
+  // Also include platforms from updates in stream view
+  for (const row of visibleRows.value) {
+    const p = (row.platform && row.platform !== 'generic')
+      ? row.platform.toUpperCase()
+      : row.site.split('.')[0]?.toUpperCase() || 'OTHER'
+    if (!counts.has(p)) counts.set(p, 0)
+  }
+
+  return Array.from(counts.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+})
+
+const filteredSuccessRows = computed<Row[]>(() => {
+  if (selectedPlatform.value === 'all') return successfulRows.value
+  const target = selectedPlatform.value.toLowerCase()
+  return successfulRows.value.filter((row) => {
+    const p = ((row.platform && row.platform !== 'generic') ? row.platform : row.site.split('.')[0] || '').toLowerCase()
+    return p === target || row.site.toLowerCase().includes(target)
+  })
+})
+
+const filteredVisibleRows = computed<Row[]>(() => {
+  if (selectedPlatform.value === 'all') return visibleRows.value
+  const target = selectedPlatform.value.toLowerCase()
+  return visibleRows.value.filter((row) => {
+    const p = ((row.platform && row.platform !== 'generic') ? row.platform : row.site.split('.')[0] || '').toLowerCase()
+    return p === target || row.site.toLowerCase().includes(target)
+  })
+})
+
 // Pagination for successful accounts table to prevent DOM freeze
 const successPage = ref(1)
 const successPageSize = ref(25)
-const totalSuccessPages = computed(() => Math.max(1, Math.ceil(successfulRows.value.length / successPageSize.value)))
+const totalSuccessPages = computed(() => Math.max(1, Math.ceil(filteredSuccessRows.value.length / successPageSize.value)))
 const pagedSuccessRows = computed(() => {
   const start = (successPage.value - 1) * successPageSize.value
-  return successfulRows.value.slice(start, start + successPageSize.value)
+  return filteredSuccessRows.value.slice(start, start + successPageSize.value)
+})
+
+watch(selectedPlatform, () => {
+  successPage.value = 1
 })
 
 // Reset success page if data is cleared
@@ -485,42 +532,70 @@ function loadDemo(kind: 'valid' | 'rejected') {
     </details>
 
     <!-- Navigation Tabs: Successful Accounts Table vs Live Testing Stream -->
-    <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-line/60 pt-3">
-      <div class="inline-flex rounded-field border border-line bg-cream p-1" role="tablist" aria-label="Validation view modes">
-        <!-- Successful Accounts Tab -->
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="currentView === 'success'"
-          class="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-1.5 text-[12px] font-bold transition-all cursor-pointer"
-          :class="currentView === 'success' ? 'bg-forest text-cream shadow-xs' : 'text-body hover:text-forest hover:bg-sand/60'"
-          @click="currentView = 'success'"
-        >
-          <IconCheckCircle2 :size="14" class="text-ok" />
-          <span>Successful Accounts</span>
-          <span
-            class="rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono"
-            :class="successfulRows.length > 0 ? 'bg-ok text-white' : 'bg-sand text-muted'"
+    <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-line/60 pt-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-field border border-line bg-cream p-1" role="tablist" aria-label="Validation view modes">
+          <!-- Successful Accounts Tab -->
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="currentView === 'success'"
+            class="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-1.5 text-[12px] font-bold transition-all cursor-pointer"
+            :class="currentView === 'success' ? 'bg-forest text-cream shadow-xs' : 'text-body hover:text-forest hover:bg-sand/60'"
+            @click="currentView = 'success'"
           >
-            {{ successfulRows.length }}
-          </span>
-        </button>
+            <IconCheckCircle2 :size="14" class="text-ok" />
+            <span>Successful Accounts</span>
+            <span
+              class="rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono"
+              :class="successfulRows.length > 0 ? 'bg-ok text-white' : 'bg-sand text-muted'"
+            >
+              {{ successfulRows.length }}
+            </span>
+          </button>
 
-        <!-- Live Stream Tab -->
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="currentView === 'stream'"
-          class="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-1.5 text-[12px] font-bold transition-all cursor-pointer"
-          :class="currentView === 'stream' ? 'bg-forest text-cream shadow-xs' : 'text-body hover:text-forest hover:bg-sand/60'"
-          @click="currentView = 'stream'"
-        >
-          <IconActivity :size="14" />
-          <span>Live Testing Stream</span>
-          <span class="rounded-full bg-sand px-1.5 py-0.2 text-[10px] font-bold font-mono text-forest">
-            {{ total }}
-          </span>
-        </button>
+          <!-- Live Stream Tab -->
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="currentView === 'stream'"
+            class="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-1.5 text-[12px] font-bold transition-all cursor-pointer"
+            :class="currentView === 'stream' ? 'bg-forest text-cream shadow-xs' : 'text-body hover:text-forest hover:bg-sand/60'"
+            @click="currentView = 'stream'"
+          >
+            <IconActivity :size="14" />
+            <span>Live Testing Stream</span>
+            <span class="rounded-full bg-sand px-1.5 py-0.2 text-[10px] font-bold font-mono text-forest">
+              {{ total }}
+            </span>
+          </button>
+        </div>
+
+        <!-- Platform Dropdown -->
+        <div class="relative inline-flex items-center">
+          <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-muted">
+            <IconLayers :size="13" class="text-green" />
+          </div>
+          <select
+            v-model="selectedPlatform"
+            class="h-[34px] rounded-field border border-line bg-panel pl-7 pr-8 text-[12px] font-bold text-forest hover:border-green focus:border-green focus:outline-none focus:ring-1 focus:ring-green transition-all cursor-pointer shadow-2xs appearance-none"
+            title="Filter accounts by platform"
+          >
+            <option value="all">
+              All Platforms ({{ currentView === 'success' ? successfulRows.length : total }})
+            </option>
+            <option
+              v-for="p in platformOptions"
+              :key="p.name"
+              :value="p.name.toLowerCase()"
+            >
+              {{ p.name }} ({{ p.count }})
+            </option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted">
+            <IconChevronDown :size="12" />
+          </div>
+        </div>
       </div>
 
       <!-- Live status hint -->
@@ -539,7 +614,7 @@ function loadDemo(kind: 'valid' | 'rejected') {
     <!-- VIEW 1: SUCCESSFUL ACCOUNTS TABLE -->
     <div v-if="currentView === 'success'" class="mt-3">
       <!-- If successful rows exist, render the full-featured accounts table -->
-      <div v-if="successfulRows.length" class="overflow-hidden rounded-card border border-line bg-panel shadow-[0_1px_0_rgba(22,36,30,0.04)]">
+      <div v-if="filteredSuccessRows.length" class="overflow-hidden rounded-card border border-line bg-panel shadow-[0_1px_0_rgba(22,36,30,0.04)]">
         <div class="overflow-x-auto">
           <table class="w-full min-w-[850px] border-collapse text-left text-[13px]">
             <thead>
@@ -698,7 +773,7 @@ function loadDemo(kind: 'valid' | 'rejected') {
         >
           <span class="text-muted">
             Page <span class="font-bold text-forest">{{ successPage }}</span> of <span class="font-bold text-forest">{{ totalSuccessPages }}</span>
-            <span class="font-normal text-muted">({{ successfulRows.length }} accounts)</span>
+            <span class="font-normal text-muted">({{ filteredSuccessRows.length }} accounts)</span>
           </span>
           <div class="flex items-center gap-1.5">
             <button
@@ -718,6 +793,26 @@ function loadDemo(kind: 'valid' | 'rejected') {
               Next
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Empty state when platform filter yields 0 matches -->
+      <div v-else-if="successfulRows.length > 0" class="rounded-panel border border-line bg-panel p-8 text-center">
+        <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-sand text-forest">
+          <IconLayers :size="24" class="text-green" />
+        </div>
+        <h3 class="mt-3 text-[15px] font-bold text-forest">No accounts for {{ selectedPlatform.toUpperCase() }}</h3>
+        <p class="mt-1 text-[13px] text-muted max-w-md mx-auto leading-relaxed">
+          None of your verified accounts in this batch belong to {{ selectedPlatform.toUpperCase() }}.
+        </p>
+        <div class="mt-4 flex justify-center">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-field border border-line bg-cream px-3 py-1.5 text-[12px] font-bold text-forest hover:border-green cursor-pointer"
+            @click="selectedPlatform = 'all'"
+          >
+            <span>Show All Platforms ({{ successfulRows.length }})</span>
+          </button>
         </div>
       </div>
 
@@ -766,13 +861,25 @@ function loadDemo(kind: 'valid' | 'rejected') {
         </button>
       </div>
 
+      <!-- Empty state when stream has no matches for the selected platform filter -->
+      <div v-if="filteredVisibleRows.length === 0 && visibleRows.length > 0" class="rounded-panel border border-line bg-panel p-6 text-center mb-3">
+        <p class="text-[13px] font-semibold text-forest">No stream items matching platform "{{ selectedPlatform.toUpperCase() }}"</p>
+        <button
+          type="button"
+          class="mt-2 text-[12px] font-bold text-green hover:underline cursor-pointer"
+          @click="selectedPlatform = 'all'"
+        >
+          Reset to All Platforms
+        </button>
+      </div>
+
       <!-- Live records stream -->
       <ul
         ref="listEl"
         class="max-h-104 space-y-1.5 overflow-y-auto rounded-card border border-line bg-cream/30 p-1.5"
       >
         <li
-          v-for="row in visibleRows"
+          v-for="row in filteredVisibleRows"
           :key="row.id"
           :data-id="row.id"
           class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border px-3 py-2 text-[13px] transition-colors"
