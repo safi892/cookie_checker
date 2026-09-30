@@ -56,8 +56,9 @@ export async function runValidationJob(
 
   const extractFolder = (sourceFile?: string | null): string | null => {
     if (!sourceFile) return null
-    const parts = sourceFile.split(/[/\\]/)
-    return (parts.length > 1 && parts[0]) ? parts[0] : null
+    const parts = sourceFile.split(/[/\\]/).filter(Boolean)
+    const start = parts.length > 1 && /^[a-zA-Z]:$/.test(parts[0] || '') ? 1 : 0
+    return parts.length > start + 1 ? (parts[start] ?? null) : null
   }
 
   const meta = (b: SessionBundle) => ({
@@ -331,8 +332,9 @@ async function persistValidatedSession(
   const checkedAt = toSqlDateTime(new Date().toISOString())
   const db = getDb()
   const folderName = bundle.folderName || (bundle.sourceFile ? (() => {
-    const parts = bundle.sourceFile.split(/[/\\]/)
-    return parts.length > 1 ? parts[0] : null
+    const parts = bundle.sourceFile.split(/[/\\]/).filter(Boolean)
+    const start = parts.length > 1 && /^[a-zA-Z]:$/.test(parts[0] || '') ? 1 : 0
+    return parts.length > start + 1 ? (parts[start] ?? null) : null
   })() : null)
 
   const insertSession = db.prepare(

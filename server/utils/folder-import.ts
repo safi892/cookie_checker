@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs'
 import { opendir, readFile, realpath, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 
 import { createInterface } from 'node:readline'
 import { basename, relative, resolve } from 'node:path'
@@ -245,25 +246,36 @@ export async function assertReadableFolder(directory: string): Promise<string> {
   const info = await stat(canonical)
   if (!info.isDirectory()) throw new Error('The selected path is not a folder.')
 
-  const pLower = canonical.toLowerCase()
-  if (pLower === '/' || pLower === 'c:\\') {
+  // Normalize path and strip Windows \\?\ extended-length prefix
+  const pLower = canonical.toLowerCase().replace(/^\\\\\?\\/, '')
+  if (pLower === '/' || /^[a-z]:[\\/]?$/i.test(pLower)) {
     throw new Error('Access to system root directory is denied for security.')
   }
 
+  const osTemp = tmpdir().toLowerCase().replace(/^\\\\\?\\/, '')
   const isTemp =
     pLower.startsWith('/tmp') ||
     pLower.startsWith('/private/tmp') ||
     pLower.startsWith('/var/folders') ||
-    pLower.startsWith('/private/var/folders')
+    pLower.startsWith('/private/var/folders') ||
+    pLower.startsWith(osTemp)
 
   if (!isTemp) {
+    const winDir = (process.env.WINDIR || process.env.SystemRoot || 'c:\\windows').toLowerCase().replace(/^\\\\\?\\/, '')
+    const progFiles = (process.env.ProgramFiles || 'c:\\program files').toLowerCase().replace(/^\\\\\?\\/, '')
+    const progFilesX86 = (process.env['ProgramFiles(x86)'] || 'c:\\program files (x86)').toLowerCase().replace(/^\\\\\?\\/, '')
+    const progData = (process.env.ProgramData || 'c:\\programdata').toLowerCase().replace(/^\\\\\?\\/, '')
+
     const blocked = [
       '/etc', '/private/etc', '/var/root', '/private/var/root', '/private/var/db',
       '/proc', '/sys', '/dev', '/bin', '/sbin', '/usr/bin', '/usr/sbin',
-      '/system', '/library', 'c:\\windows', 'c:\\program files',
+      '/system', '/library',
+      winDir, progFiles, progFilesX86, progData,
     ]
     for (const b of blocked) {
-      if (pLower === b || pLower.startsWith(`${b}/`) || pLower.startsWith(`${b}\\`)) {
+      if (!b) continue
+      const bNorm = b.toLowerCase()
+      if (pLower === bNorm || pLower.startsWith(`${bNorm}/`) || pLower.startsWith(`${bNorm}\\`)) {
         throw new Error(`Access to sensitive system path '${b}' is denied for security.`)
       }
     }

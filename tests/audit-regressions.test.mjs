@@ -1717,3 +1717,42 @@ test('streamFolderBundles yields bundles progressively with backpressure over mu
   assert.equal(bundles.length, 3, 'Must produce 3 bundles across all subdirectories')
   assert.equal(bundles.every((b) => b.site === 'spotify.com'), true)
 })
+
+test('Windows path compatibility and security normalizations operate accurately across platforms', async () => {
+  // Test Windows-style backslash source paths in bundleCookies
+  const inputs = [
+    { domain: 'ahrefs.com', sourceFile: 'D:\\Cookies\\SeoBatch\\account1.txt', path: '/', name: 'token', value: 'secret' },
+    { domain: 'spotify.com', sourceFile: 'C:\\Users\\admin\\cookies.txt', path: '/', name: 'sp_dc', value: 'dc123' },
+  ]
+  const bundles = bundleCookies(inputs, 1750000000000)
+  const ahrefs = bundles.find((b) => b.site === 'ahrefs.com')
+  const spotify = bundles.find((b) => b.site === 'spotify.com')
+  assert.ok(ahrefs)
+  assert.ok(spotify)
+  assert.equal(ahrefs.folderName, 'Cookies', 'Should extract real folder and skip drive letter')
+  assert.equal(spotify.folderName, 'Users', 'Should extract real folder and skip drive letter')
+
+  // Test relative Windows backslash path
+  const relBundles = bundleCookies([
+    { domain: 'moz.com', sourceFile: 'SeoBatch\\moz_account.txt', path: '/', name: 'token', value: 'secret' },
+  ], 1750000000000)
+  assert.equal(relBundles[0].folderName, 'SeoBatch')
+
+  // Test Windows drive root regex detection
+  const isDriveRoot = (p) => {
+    const pLower = p.toLowerCase().replace(/^\\\\\?\\/, '')
+    return pLower === '/' || /^[a-z]:[\\/]?$/i.test(pLower)
+  }
+  assert.equal(isDriveRoot('C:\\'), true)
+  assert.equal(isDriveRoot('c:'), true)
+  assert.equal(isDriveRoot('D:/'), true)
+  assert.equal(isDriveRoot('\\\\?\\C:\\'), true)
+  assert.equal(isDriveRoot('C:\\Users\\John\\Cookies'), false)
+
+  // Test that os.tmpdir() folder is allowed
+  const tempFolder = await mkdtemp(join(tmpdir(), 'cookie-win-compat-'))
+  const canonical = await assertReadableFolder(tempFolder)
+  assert.ok(canonical)
+  await rm(tempFolder, { recursive: true, force: true })
+})
+

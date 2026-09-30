@@ -30,7 +30,7 @@ function cleanPath(input: string): string {
     p = p.slice(1, -1).trim()
   }
   // Only unescape backslash spaces if not a Windows drive or UNC path
-  if (!/^[a-zA-Z]:\\/.test(p) && !p.startsWith('\\\\')) {
+  if (!/^[a-zA-Z]:[\\/]/.test(p) && !p.startsWith('\\\\')) {
     p = p.replace(/\\ /g, ' ')
   }
   return p

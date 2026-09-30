@@ -69,8 +69,9 @@ export function bundleCookies(inputs: RawCookieInput[], now: number = Date.now()
 
 function extractFolder(sourceFile?: string): string | undefined {
   if (!sourceFile) return undefined
-  const parts = sourceFile.split(/[/\\]/)
-  return parts.length > 1 ? parts[0] : undefined
+  const parts = sourceFile.split(/[/\\]/).filter(Boolean)
+  const start = parts.length > 1 && /^[a-zA-Z]:$/.test(parts[0] || '') ? 1 : 0
+  return parts.length > start + 1 ? parts[start] : undefined
 }
 
   const bySite = new Map<string, SessionBundle>()
