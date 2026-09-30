@@ -1,6 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import type { ValidationRunResponse } from '#shared/types/cookies'
-import { assertReadableFolder, streamFolderBundles } from '~~/server/utils/folder-import'
+import { assertReadableFolder, streamFolderBundles, DEFAULT_PLATFORM_DOMAINS } from '~~/server/utils/folder-import'
+import { RECIPE_CATALOG } from '~~/server/data/recipe-catalog'
+
+function resolveDomainsForPlatforms(platforms: string[]): string[] {
+  const domains = new Set<string>()
+  const lowerPlats = platforms.map((p) => p.toLowerCase().trim())
+  for (const recipe of RECIPE_CATALOG) {
+    const rName = recipe.name?.toLowerCase() || ''
+    const rHost = recipe.hostname?.toLowerCase() || ''
+    if (lowerPlats.some((p) => p === rName || p === rHost || rHost.includes(p) || p.includes(rHost))) {
+      domains.add(recipe.hostname)
+      for (const a of recipe.aliases || []) domains.add(a)
+    }
+  }
+  return Array.from(domains)
+}
 
 /**
  * POST /api/validation/import-folder — desktop-only local import path.
@@ -17,6 +32,9 @@ export default defineEventHandler(async (event): Promise<ValidationRunResponse> 
     proxyUrl?: string
     proxyPool?: string[]
     maxPerDomain?: number
+    platforms?: string[]
+    targetDomains?: string[]
+    onlyTestable?: boolean
   }>(event)
   const directory = String(body?.dirPath ?? '').trim()
   if (!directory) throw createError({ statusCode: 400, statusMessage: 'A folder path is required.' })
@@ -39,11 +57,22 @@ export default defineEventHandler(async (event): Promise<ValidationRunResponse> 
   const maxPerDomain = typeof body?.maxPerDomain === 'number' ? Math.max(1, Math.min(10, body.maxPerDomain)) : 2
   const job = createJob(randomUUID(), 0)
 
+  const resolvedTargetDomains = Array.from(new Set([
+    ...(Array.isArray(body?.targetDomains) ? body.targetDomains : []),
+    ...(Array.isArray(body?.platforms) ? resolveDomainsForPlatforms(body.platforms) : []),
+  ])).filter(Boolean)
+
   const bundles = streamFolderBundles(
     root,
     checkedAt,
     body?.cleanNoise === true,
     (diagnostic) => emitFrame(job, { kind: 'diagnostic', diagnostic }),
+    undefined,
+    {
+      targetDomains: resolvedTargetDomains.length > 0 ? resolvedTargetDomains : undefined,
+      onlyTestable: body?.onlyTestable === true,
+      cleanNoise: body?.cleanNoise === true,
+    },
   )
 
   runValidationJob(job, bundles, { concurrency, proxyUrl, proxyPool, maxPerDomain }).catch(() => {

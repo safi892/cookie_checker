@@ -155,6 +155,9 @@ export function useCookieValidation() {
     }
   }
 
+  const completedBundleIds = new Set<string>()
+  const validBundleIds = new Set<string>()
+
   function clearCurrentRun(): void {
     if (running.value) return
     updates.value = {}
@@ -168,6 +171,8 @@ export function useCookieValidation() {
     validCount.value = 0
     discoveredTotal.value = 0
     validBundles.value = []
+    completedBundleIds.clear()
+    validBundleIds.clear()
   }
 
   const pendingFrames: PipelineFrame[] = []
@@ -199,19 +204,18 @@ export function useCookieValidation() {
         diagnostics.value = [...diagnostics.value, frame.diagnostic].slice(-32)
       } else {
         const { kind: _kind, ...u } = frame
-        const prev = nextUpdates[u.id]
-        const wasTerminal = prev ? isTerminal(prev.status) : false
         const nowTerminal = isTerminal(u.status)
-        if (!wasTerminal && nowTerminal) {
+        if (nowTerminal && !completedBundleIds.has(u.id)) {
+          completedBundleIds.add(u.id)
           newDone++
         }
 
-        const wasValid = prev ? (prev.status === 'VALID' || prev.verdict === 'authenticated') : false
         const nowValid = u.status === 'VALID' || u.verdict === 'authenticated'
-        if (!wasValid && nowValid) {
+        if (nowValid && !validBundleIds.has(u.id)) {
+          validBundleIds.add(u.id)
           newValid++
-          nextValidBundles.push(u)
-        } else if (wasValid && nowValid) {
+          nextValidBundles.unshift(u)
+        } else if (nowValid) {
           const idx = nextValidBundles.findIndex((v) => v.id === u.id)
           if (idx >= 0) nextValidBundles[idx] = u
         }
@@ -223,6 +227,26 @@ export function useCookieValidation() {
         nextUpdates[u.id] = u
         if (u.diagnostics?.length) {
           diagnostics.value = [...diagnostics.value, ...u.diagnostics].slice(-32)
+        }
+      }
+    }
+
+    // Bound nextValidBundles to the most recent 100 valid accounts in memory
+    if (nextValidBundles.length > 100) {
+      nextValidBundles.splice(100)
+    }
+
+    // Bound nextUpdates buffer to prevent reactive memory leaks over large datasets
+    const MAX_UPDATES_BUFFER = 120
+    const updateKeys = Object.keys(nextUpdates)
+    if (updateKeys.length > MAX_UPDATES_BUFFER) {
+      const excess = updateKeys.length - MAX_UPDATES_BUFFER
+      let removed = 0
+      for (let i = 0; i < updateKeys.length && removed < excess; i++) {
+        const k = updateKeys[i]
+        if (k && k !== nextActiveId && isTerminal(nextUpdates[k]?.status || '')) {
+          delete nextUpdates[k]
+          removed++
         }
       }
     }
@@ -393,6 +417,8 @@ export function useCookieValidation() {
     validCount.value = 0
     discoveredTotal.value = 0
     validBundles.value = []
+    completedBundleIds.clear()
+    validBundleIds.clear()
     await consumeStream(id)
   }
 
@@ -442,6 +468,8 @@ export function useCookieValidation() {
         updates.value = {}
         steps.value = {}
         activeId.value = null
+        completedBundleIds.clear()
+        validBundleIds.clear()
         await consumeStream(res.jobId)
       }
     } catch {

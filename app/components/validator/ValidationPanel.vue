@@ -207,7 +207,7 @@ function getAccountBadges(m?: Record<string, unknown>): { label: string; value: 
   return list.slice(0, 6)
 }
 
-const total = computed(() => Math.max(bundles.value.length, discoveredTotal.value, Object.keys(updates.value).length))
+const total = computed(() => Math.max(bundles.value.length, discoveredTotal.value, doneCount.value, Object.keys(updates.value).length))
 const MAX_VISIBLE_ROWS = 80
 
 const visibleRows = computed<Row[]>(() => {

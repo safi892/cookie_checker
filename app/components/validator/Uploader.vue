@@ -85,46 +85,10 @@ async function scanPath(dirPath: string) {
   clearLoadedFiles()
   analyzing.value = true
   lastScannedPath.value = dirPath
-  scanStatusText.value = 'Walking directory & discovering .txt files across CPU threads...'
+  scanStatusText.value = 'Starting zero-copy folder streaming validation...'
   try {
-    if (isTauri.value) {
-      try {
-        const { invoke } = await import('@tauri-apps/api/core')
-        const result = await invoke<{
-          files: Array<{ name: string; text: string; size: number }>
-          diagnostics: Array<{ name: string; code: string; message: string }>
-        }>('fast_scan_folder', { dirPath })
-
-        if (result && Array.isArray(result.files)) {
-          if (result.files.length === 0) {
-            const diagMsg = result.diagnostics?.map((d) => d.message).join('\n')
-            alert(diagMsg || 'No .txt cookie files found in the selected folder.')
-            analyzing.value = false
-            scanStatusText.value = ''
-            return
-          }
-          if (result.diagnostics?.length) {
-            console.warn('Native fast scan warnings:', result.diagnostics)
-          }
-          scanStatusText.value = 'Folder scanned! Loading cookies...'
-          const folderName = dirPath.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || ''
-          const filesWithFolder = result.files.map((f) => ({
-            ...f,
-            name: folderName && !f.name.startsWith(`${folderName}/`) ? `${folderName}/${f.name}` : f.name,
-          }))
-          await addCookieTextFiles(filesWithFolder)
-          analyzing.value = false
-          scanStatusText.value = ''
-          await navigateTo('/validate')
-          validate()
-          return
-        }
-      } catch (tauriErr) {
-        console.warn('Native fast_scan_folder failed or unavailable, falling back to server import:', tauriErr)
-      }
-    }
-
     const { activeProxyUrls, poolEnabled } = useProxyPool()
+    const { filterEnabled, activeDomains } = usePlatformFilter()
     const poolPayload = poolEnabled.value && activeProxyUrls.value.length > 0 ? activeProxyUrls.value : undefined
     const singleProxy = !poolPayload && proxyUrl.value ? proxyUrl.value : undefined
 
@@ -138,15 +102,16 @@ async function scanPath(dirPath: string) {
         proxyUrl: singleProxy,
         proxyPool: poolPayload,
         maxPerDomain: maxPerDomain.value,
+        targetDomains: filterEnabled.value && activeDomains.value.length > 0 ? activeDomains.value : undefined,
       },
     })
     analyzing.value = false
     scanStatusText.value = ''
     await navigateTo('/validate')
     startJob(response.jobId)
-  } catch (err) {
+  } catch (err: any) {
     console.error('Path Scan failed:', err)
-    alert('Failed to scan that folder path. Please verify it and try again.')
+    alert(`Failed to import folder: ${err?.data?.statusMessage || err?.message || err}`)
   } finally {
     analyzing.value = false
     scanStatusText.value = ''

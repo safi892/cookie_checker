@@ -1640,6 +1640,80 @@ test('SEO platforms (Ahrefs, Semrush, Moz, etc.) are fully registered with enric
   assert.ok(semrushProjectsSorted, 'Semrush sorted projects folder must exist')
 })
 
+test('fast-domain signature check skips non-matching files and filters cookies in streamFolderBundles', async () => {
+  const rootDir = await mkdtemp(join(tmpdir(), 'cookie-stream-fast-filter-'))
+  await mkdir(join(rootDir, 'logs'))
+  
+  // File 1: purely noise and unrelated domains
+  await writeFile(join(rootDir, 'logs', 'telemetry.txt'), '.doubleclick.net\tTRUE\t/\tFALSE\t0\tid\t123\n.analytics.com\tTRUE\t/\tFALSE\t0\tsess\tabc')
+  
+  // File 2: target platform (ahrefs.com) mixed with tracker noise
+  await writeFile(join(rootDir, 'logs', 'seo.txt'), '.ahrefs.com\tTRUE\t/\tTRUE\t0\tahrefs_session\tsec123\n.adservice.net\tTRUE\t/\tFALSE\t0\tuid\t456')
 
+  const diagnostics = []
+  const progressSnapshots = []
+  const bundles = []
 
+  for await (const bundle of streamFolderBundles(
+    rootDir,
+    1750000000000,
+    false,
+    (d) => diagnostics.push(d),
+    (p) => progressSnapshots.push({ ...p }),
+    { targetDomains: ['ahrefs.com'] }
+  )) {
+    bundles.push(bundle)
+  }
 
+  await rm(rootDir, { recursive: true, force: true })
+
+  assert.equal(bundles.length, 1, 'Only the targeted ahrefs.com bundle should be emitted')
+  assert.equal(bundles[0].site, 'ahrefs.com')
+  assert.equal(bundles[0].cookieCount, 1)
+  assert.ok(progressSnapshots.length > 0)
+  assert.equal(progressSnapshots[progressSnapshots.length - 1].filesProcessed, 2)
+})
+
+test('oversized files exceeding maxFileSize are safely skipped with FILE_TOO_LARGE diagnostic', async () => {
+  const rootDir = await mkdtemp(join(tmpdir(), 'cookie-stream-oversized-'))
+  const hugeContent = 'a'.repeat(2000)
+  await writeFile(join(rootDir, 'huge_dump.txt'), hugeContent)
+
+  const diagnostics = []
+  const bundles = []
+
+  for await (const bundle of streamFolderBundles(
+    rootDir,
+    Date.now(),
+    false,
+    (d) => diagnostics.push(d),
+    undefined,
+    { maxFileSize: 500 }
+  )) {
+    bundles.push(bundle)
+  }
+
+  await rm(rootDir, { recursive: true, force: true })
+
+  assert.equal(bundles.length, 0, 'Oversized file must not generate bundles')
+  assert.ok(diagnostics.some((d) => d.code === 'FILE_TOO_LARGE'), 'Diagnostic must report FILE_TOO_LARGE')
+})
+
+test('streamFolderBundles yields bundles progressively with backpressure over multiple subdirectories', async () => {
+  const rootDir = await mkdtemp(join(tmpdir(), 'cookie-stream-multi-subdirs-'))
+  for (let i = 1; i <= 3; i++) {
+    const sub = join(rootDir, `batch_${i}`)
+    await mkdir(sub)
+    await writeFile(join(sub, `spotify_${i}.txt`), `.spotify.com\tTRUE\t/\tTRUE\t0\tsp_dc\tdc_${i}`)
+  }
+
+  const bundles = []
+  for await (const bundle of streamFolderBundles(rootDir, 1750000000000, false, () => {})) {
+    bundles.push(bundle)
+  }
+
+  await rm(rootDir, { recursive: true, force: true })
+
+  assert.equal(bundles.length, 3, 'Must produce 3 bundles across all subdirectories')
+  assert.equal(bundles.every((b) => b.site === 'spotify.com'), true)
+})
