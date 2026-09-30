@@ -100,6 +100,25 @@ This document serves as persistent memory for AI subagents and future coding ses
 * **Always-Visible Progress & Status Card (`ValidationPanel.vue`):** Persistent progress bar displayed whenever bundles exist, featuring live percentage, active testing step details, worker thread count, tested/valid counters, and a one-click `Reconnect` action on the stream interruption banner.
 * **Auto-Resume on Mount (`ValidationPanel.vue`):** `onMounted` calls `resume()` so in-progress server validation jobs are immediately picked up on page reload or tab switch without resetting progress state.
 
+### L. High-Scale Folder Streaming Pipeline & UI Memory Bounding
+* **Direct Server-Side Folder Ingestion (`Uploader.vue` -> `server/api/validation/import-folder.post.ts`):** High-volume folder scans (30–50 GB, millions of files) bypass client-side V8 heap limits by streaming paths directly to the backend.
+* **Async Generator Backpressure (`server/utils/folder-import.ts`):** `walkTxtFiles` processes directory entries in batches with `setImmediate` event loop yields every 200 items, preventing deep recursion from blocking Node.js event loop or SSE streams.
+* **Fast-Domain Byte Signature Filter (`folder-import.ts`):** Inspects raw file contents for domain substrings (e.g., `netflix.com`, `google.com`) before invoking cookie parsers or allocating data structures. Non-matching files are discarded in <0.05ms.
+* **Oversized File Protection:** Files exceeding `maxFileSize` (50MB) are rejected with `FILE_TOO_LARGE` diagnostic to guard against out-of-memory crashes on giant log files.
+* **Sliding Window State:** UI (`useCookieValidation.ts`) caps active streaming records at 120 items and deduplicates counters via O(1) `Set<string>` to keep browser memory <50MB indefinitely.
+* **Platform Filter Dropdown (`ValidationPanel.vue`):** Dedicated dropdown placed right next to view tabs filters accounts table and live stream by platform dynamically.
+
+### M. Windows & Cross-Platform Compatibility (MANDATORY RULE FOR ALL CODE)
+All code written in this repository MUST be 100% compatible with Windows as well as macOS/Linux. When writing or refactoring code:
+1. **Path Separators:** Always support both `/` and `\` using `path.resolve()`, `path.normalize()`, or regex `/[/\\]/`. Never hardcode UNIX forward slashes for path splitting or parsing.
+2. **Windows Drive Letters:** Always account for drive prefixes (e.g., `C:`, `D:`, `C:\`, `D:/`). In path segment parsing or folder extraction (`extractFolder`), detect drive letters (`/^[a-zA-Z]:$/`) and offset indexes appropriately so sessions group under folder names, not drive roots.
+3. **Windows Extended-Length Prefixes:** `fs.realpath` and Windows system APIs often prepend `\\?\` to canonical paths (e.g., `\\?\C:\Users\...`). Always strip this prefix with `.replace(/^\\\\\?\\/, '')` before comparing paths or asserting folder boundaries.
+4. **Drive Root Protections:** Never check only for `'/'` when asserting safe boundaries. Always check Windows drive roots (`/^[a-zA-Z]:[\\/]?$/`) as well.
+5. **Dynamic Windows System Roots:** Always check Windows environment variables (`WINDIR`, `SystemRoot`, `ProgramFiles`, `ProgramFiles(x86)`, `ProgramData`) alongside POSIX roots (`/`, `/etc`, `/sys`, etc.) to prevent accidental root scanning.
+6. **Temp Directories:** Always use `node:os` `tmpdir()` rather than hardcoding `/tmp`.
+7. **Cross-Platform Scripting:** Never use shell-specific commands (`rm -rf`, export syntax) in shared scripts or Node commands. Ensure Tauri and Rust file system calls support Windows delimiters.
+
+
 
 ---
 
