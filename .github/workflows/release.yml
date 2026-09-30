@@ -1,0 +1,179 @@
+name: Release Desktop App
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v0.1.3)'
+        required: true
+        default: 'v0.1.3'
+      draft:
+        description: 'Create as draft release?'
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Mark as pre-release?'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*'
+
+# Required so tauri-action and softprops/action-gh-release can create/upload releases
+permissions:
+  contents: write
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-and-lint:
+    name: Test & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npx vue-tsc --noEmit
+
+      - name: Run test suite
+        run: npm run test
+
+  build-desktop:
+    name: Build (${{ matrix.os-name }})
+    needs: test-and-lint
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'windows-2022'
+            os-name: 'Windows'
+            artifact-name: 'cookie-session-validator-windows'
+          - platform: 'macos-latest'
+            os-name: 'macOS'
+            artifact-name: 'cookie-session-validator-macos'
+          - platform: 'ubuntu-22.04'
+            os-name: 'Linux'
+            artifact-name: 'cookie-session-validator-linux'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Enable long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+
+      - name: Configure Windows MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libfuse2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+        env:
+          npm_config_msvs_version: '2022'
+
+      - name: Package Node runtime for Desktop
+        shell: bash
+        run: |
+          mkdir -p src-tauri/resources
+          NODE_BIN=$(which node)
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            echo "Copying Windows node.exe from $NODE_BIN"
+            cp "$NODE_BIN" src-tauri/resources/node.exe
+          else
+            echo "Copying Unix node from $NODE_BIN"
+            cp "$NODE_BIN" src-tauri/resources/node
+            chmod +x src-tauri/resources/node
+          fi
+
+      - name: Determine release tag
+        id: tag_info
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            echo "tag=${{ inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build & bundle Tauri Desktop App
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ steps.tag_info.outputs.tag }}
+          releaseName: 'Cookie Session Validator ${{ steps.tag_info.outputs.tag }}'
+          releaseBody: |
+            ## Cookie Session Validator ${{ steps.tag_info.outputs.tag }}
+
+            Cross-platform desktop app for validating and managing cookie sessions.
+
+            ### Download
+            | Platform | File |
+            |---|---|
+            | **Windows** | `.exe` (NSIS installer) or `.msi` |
+            | **macOS** | `.dmg` (Universal — Apple Silicon & Intel) |
+            | **Linux** | `.AppImage` (portable) or `.deb` (Debian/Ubuntu) |
+
+            > **First run on macOS:** Right-click → Open if Gatekeeper blocks the app.
+            > **First run on Windows:** Click "More info" → "Run anyway" if SmartScreen appears.
+          releaseDraft: ${{ inputs.draft || false }}
+          prerelease: ${{ inputs.prerelease || false }}
+
+      - name: Upload Desktop Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/macos/*.app
+            src-tauri/target/release/bundle/macos/*.tar.gz
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*
+          if-no-files-found: warn
+          retention-days: 30

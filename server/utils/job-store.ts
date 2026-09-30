@@ -1,0 +1,109 @@
+import type { PipelineFrame } from '#shared/types/cookies'
+
+/**
+ * In-memory registry of validation jobs so a run survives a page reload.
+ *
+ * A job runs in the background on the server (decoupled from the request that
+ * started it). Current statuses and a small recent event window are retained, so a
+ * reconnect gets the current table plus nearby activity without unbounded growth.
+ * Cached on `globalThis` to survive dev HMR within the same process.
+ */
+
+export type JobFrame = PipelineFrame | { __end: true }
+
+export interface ValidationJob {
+  id: string
+  running: boolean
+  cancelled: boolean
+  total: number
+  /** Latest status per bundle; bounded by the number of bundles, not events. */
+  statuses: Map<string, Extract<PipelineFrame, { kind: 'status' }>>
+  /** Small replay window for recent step activity after a reconnect. */
+  recentEvents: PipelineFrame[]
+  subscribers: Set<(frame: JobFrame) => void>
+  startedAt: number
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __cvJobs: Map<string, ValidationJob> | undefined
+  // eslint-disable-next-line no-var
+  var __cvActiveJobId: string | undefined
+}
+
+const MAX_RECENT_EVENTS = 64
+
+function jobs(): Map<string, ValidationJob> {
+  if (!globalThis.__cvJobs) globalThis.__cvJobs = new Map()
+  return globalThis.__cvJobs
+}
+
+export function createJob(id: string, total: number): ValidationJob {
+  const job: ValidationJob = {
+    id,
+    running: true,
+    cancelled: false,
+    total,
+    statuses: new Map(),
+    recentEvents: [],
+    subscribers: new Set(),
+    startedAt: Date.now(),
+  }
+  jobs().set(id, job)
+  globalThis.__cvActiveJobId = id
+
+  // Keep only a handful of finished jobs around.
+  const finished = [...jobs().values()].filter((j) => !j.running).sort((a, b) => a.startedAt - b.startedAt)
+  while (finished.length > 4) {
+    const old = finished.shift()
+    if (old) jobs().delete(old.id)
+  }
+  return job
+}
+
+export function getJob(id: string): ValidationJob | undefined {
+  return jobs().get(id)
+}
+
+/** The current running job, if any (this is a single-user local tool). */
+export function getActiveJob(): ValidationJob | undefined {
+  const id = globalThis.__cvActiveJobId
+  const job = id ? jobs().get(id) : undefined
+  return job && job.running ? job : undefined
+}
+
+export function emitFrame(job: ValidationJob, frame: PipelineFrame): void {
+  if (frame.kind === 'status') {
+    job.statuses.set(frame.id, frame)
+  } else if (frame.kind === 'step' || frame.kind === 'diagnostic') {
+    job.recentEvents.push(frame)
+    if (job.recentEvents.length > MAX_RECENT_EVENTS) {
+      job.recentEvents.splice(0, job.recentEvents.length - MAX_RECENT_EVENTS)
+    }
+  }
+  for (const cb of job.subscribers) {
+    try {
+      cb(frame)
+    } catch {
+      // a dead subscriber must not stop the job
+    }
+  }
+}
+
+export function finishJob(job: ValidationJob): void {
+  job.running = false
+  if (globalThis.__cvActiveJobId === job.id) globalThis.__cvActiveJobId = undefined
+  for (const cb of job.subscribers) {
+    try {
+      cb({ __end: true })
+    } catch {
+      // ignore
+    }
+  }
+  job.subscribers.clear()
+}
+
+export function subscribe(job: ValidationJob, cb: (frame: JobFrame) => void): () => void {
+  job.subscribers.add(cb)
+  return () => job.subscribers.delete(cb)
+}

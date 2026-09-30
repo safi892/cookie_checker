@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/*
+ * Nuxt 4 keeps application code under `app/`. Point Tailwind v4's class scanner at
+ * it explicitly so utility generation does not rely on auto-detection heuristics
+ * (which key off the git root — this project is not a git repo).
+ */
+@source "../../**/*.{vue,js,ts}";
+
+/*
+ * Cookie Session Validator — design tokens. Every value below is the single source
+ * of truth; components reference tokens (`bg-cream`, `text-forest`, `rounded-card`)
+ * and never raw hex.
+ */
+@theme {
+  /* Surfaces */
+  --color-cream: #fbf9f4;        /* page background */
+  --color-sand: #f3eee2;         /* tinted panels */
+  --color-sand-deep: #f7f2e7;    /* upload tile */
+  --color-panel: #ffffff;        /* cards / table surface */
+
+  /* Hairlines */
+  --color-line: #ede6d8;
+  --color-line-warm: #e4dccb;
+
+  /* Ink */
+  --color-forest: #16241e;       /* primary ink + dark panels */
+  --color-ink2: #2c3a33;
+  --color-body: #55635b;         /* body copy */
+  --color-muted: #8a9389;        /* meta / labels */
+
+  /* Accents */
+  --color-green: #0e7c66;        /* links, eyebrow accents */
+  --color-coral: #ff6b3d;        /* primary CTA */
+  --color-yellow: #ffd84d;       /* highlight */
+
+  /*
+   * Semantic status colours. Each is a { ink, tile } pair — dark ink on a light
+   * tint — chosen so the badge text clears WCAG AA on its own tile. Status is never
+   * signalled by colour alone; every badge pairs one of these with an icon + label.
+   */
+  --color-ok: #0b5f4f;           /* SESSION VALID (server) */
+  --color-ok-tile: #e3f1ea;
+  --color-warn: #7a5510;         /* NOT EXPIRED (local only) */
+  --color-warn-tile: #fdefd2;
+  --color-danger: #9c3013;       /* EXPIRED */
+  --color-danger-tile: #ffe1d6;
+  --color-unknown: #8a5a12;      /* UNKNOWN expiration */
+  --color-unknown-tile: #f7e7cd;
+  --color-neutral: #5b6660;      /* SESSION cookie / NOT TESTED */
+  --color-neutral-tile: #ece6d9;
+
+  /* Radii */
+  --radius-field: 14px;
+  --radius-card: 20px;
+  --radius-panel: 26px;
+
+  /*
+   * Layout. `max-w-page` is the content column every section sits in — change this
+   * one value to retune the whole app's width.
+   */
+  --container-page: 1240px;
+
+  /* Type */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}

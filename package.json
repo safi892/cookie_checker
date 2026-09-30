@@ -1,0 +1,48 @@
+{
+  "name": "cookie-session-validator",
+  "type": "module",
+  "private": true,
+  "main": "electron/main.js",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "nuxt typecheck",
+    "postinstall": "nuxt prepare",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "@nuxt/fonts": "^0.14.0",
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-dialog": "^2.7.2",
+    "@tauri-apps/plugin-fs": "^2.5.1",
+    "@vueuse/nuxt": "^14.4.0",
+    "archiver": "^8.0.0",
+    "better-sqlite3": "^13.0.3",
+    "bullmq": "^6.2.2",
+    "ioredis": "^5.11.1",
+    "nuxt": "^4.5.2",
+    "nuxt-lucide-icons": "^2.1.0",
+    "puppeteer": "^25.9.0",
+    "vue": "^3.5.41",
+    "vue-router": "^5.2.0"
+  },
+  "devDependencies": {
+    "@nuxt/devtools": "^3.4.2",
+    "@tailwindcss/vite": "^4.3.3",
+    "@tauri-apps/cli": "^2.0.0-rc",
+    "@types/archiver": "^6.0.4",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.2.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.11"
+  }
+}

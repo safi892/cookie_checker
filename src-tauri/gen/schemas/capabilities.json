@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Default permissions for Cookie Session Validator","local":true,"windows":["*"],"permissions":["core:default","dialog:default","dialog:allow-open"]}}

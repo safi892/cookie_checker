@@ -1,0 +1,826 @@
+<script setup lang="ts">
+import { validationStatusDisplay } from '#shared/utils/status-display'
+
+/**
+ * Phase 2 — the live validation pipeline (ARCHITECTURE.md §3/§13/§18).
+ *
+ * Validation starts automatically as soon as cookies are imported. Every site's
+ * whole cookie bundle is tested (an exact profile where we have one, otherwise a
+ * configured platform/profile check). Records are shown as a
+ * live table so you can watch each flip Valid / Invalid / etc. in realtime. Only
+ * VALID sessions are persisted. The run can be stopped at any time.
+ */
+const { checkedAt, raw, addFiles } = useCookieAnalysis()
+const {
+  browserAvailable,
+  downloadState,
+  downloadBrowser,
+  testableSites,
+  updates,
+  activeId,
+  activeSteps,
+  running,
+  bundles,
+  testableCount,
+  doneCount,
+  validCount,
+  discoveredTotal,
+  validBundles,
+  concurrency,
+  error,
+  diagnostics,
+  loadStatus,
+  validate,
+  cancel,
+  resume,
+} = useCookieValidation()
+
+// Don't re-validate the same imported batch twice (onMounted + watch both fire).
+let lastRunAt = 0
+function maybeAutoValidate() {
+  if (running.value || !checkedAt.value || checkedAt.value === lastRunAt) return
+  if (raw.value.length === 0) return
+  lastRunAt = checkedAt.value
+  validate()
+}
+
+onMounted(async () => {
+  await loadStatus(true)
+  if (!running.value) {
+    await resume()
+  }
+  maybeAutoValidate()
+})
+// …and every later upload re-triggers once the parser and browser status are ready.
+watch([checkedAt, browserAvailable, () => raw.value.length], () => maybeAutoValidate())
+
+// Keep the record currently being tested visible inside the scroll box, so the live
+// data stays in view without the user scrolling the page.
+const listEl = ref<HTMLElement | null>(null)
+watch(activeId, async (id) => {
+  if (!id) return
+  await nextTick()
+  const row = listEl.value?.querySelector<HTMLElement>(`[data-id="${id}"]`)
+  row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+})
+
+interface Row {
+  id: string
+  site: string
+  sourceFile?: string
+  cookieCount: number
+  earliestExpiry: string | null
+  status: string
+  verdict?: string
+  result: string
+  platform?: string
+  metadata?: Record<string, unknown>
+  persisted?: boolean
+}
+
+/**
+ * Filter rows to only successful / validated authenticated accounts.
+ * Reads directly from the O(1) incremental validBundles array without scanning thousands of rows.
+ */
+const successfulRows = computed<Row[]>(() => {
+  return validBundles.value.map((x) => ({
+    id: x.id,
+    site: x.site,
+    sourceFile: x.sourceFile,
+    cookieCount: x.cookieCount,
+    earliestExpiry: x.earliestExpiry,
+    status: x.status,
+    verdict: x.verdict,
+    result: x.result,
+    platform: x.platform,
+    metadata: x.metadata,
+    persisted: x.persisted,
+  }))
+})
+
+// Pagination for successful accounts table to prevent DOM freeze
+const successPage = ref(1)
+const successPageSize = ref(25)
+const totalSuccessPages = computed(() => Math.max(1, Math.ceil(successfulRows.value.length / successPageSize.value)))
+const pagedSuccessRows = computed(() => {
+  const start = (successPage.value - 1) * successPageSize.value
+  return successfulRows.value.slice(start, start + successPageSize.value)
+})
+
+// Reset success page if data is cleared
+watch(() => successfulRows.value.length, (len) => {
+  if (len === 0) successPage.value = 1
+  else if (successPage.value > totalSuccessPages.value) successPage.value = totalSuccessPages.value
+})
+
+// View mode: 'success' (table of validated accounts) vs 'stream' (live in-flight testing queue)
+const currentView = ref<'success' | 'stream'>('stream')
+
+// Automatically transition to the success table when the first valid account is found
+watch(validCount, (newVal, oldVal) => {
+  if (newVal > 0 && oldVal === 0) {
+    currentView.value = 'success'
+  }
+})
+
+const expandedSuccess = ref<Set<string>>(new Set())
+function toggleSuccessExpand(id: string) {
+  const next = new Set(expandedSuccess.value)
+  next.has(id) ? next.delete(id) : next.add(id)
+  expandedSuccess.value = next
+}
+
+function getAccountIdentity(m?: Record<string, unknown>): { name: string; type: string } | null {
+  if (!m) return null
+  const keys: [string, string][] = [
+    ['username', 'Username'],
+    ['nickname', 'Nickname'],
+    ['email', 'Email'],
+    ['name', 'Name'],
+    ['handle', 'Handle'],
+    ['channelTitle', 'Channel'],
+    ['displayName', 'Display Name'],
+    ['accountName', 'Account'],
+    ['steamId', 'Steam ID'],
+    ['accountId', 'Account ID'],
+  ]
+  for (const [k, type] of keys) {
+    if (m[k] && typeof m[k] === 'string' && (m[k] as string).trim()) {
+      return { name: (m[k] as string).trim(), type }
+    }
+  }
+  return null
+}
+
+function formatBadgeValue(v: unknown): string {
+  if (typeof v === 'number') {
+    if (v >= 1_000_000_000) return (v / 1_000_000_000).toFixed(1).replace(/\.0$/, '') + 'B'
+    if (v >= 1_000_000) return (v / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M'
+    if (v >= 10_000) return (v / 1_000).toFixed(1).replace(/\.0$/, '') + 'K'
+    return v.toLocaleString('en-US')
+  }
+  return String(v)
+}
+
+function getAccountBadges(m?: Record<string, unknown>): { label: string; value: string }[] {
+  if (!m) return []
+  const list: { label: string; value: string }[] = []
+  const candidates: [string, string][] = [
+    ['plan', 'Plan'],
+    ['subscription', 'Tier'],
+    ['product', 'Product'],
+    ['country', 'Country'],
+    ['followers', 'Followers'],
+    ['followerCount', 'Followers'],
+    ['following', 'Following'],
+    ['subscribers', 'Subs'],
+    ['subscriberCount', 'Subs'],
+    ['likes', 'Likes'],
+    ['videos', 'Videos'],
+    ['tweets', 'Tweets'],
+    ['posts', 'Posts'],
+    ['views', 'Views'],
+    ['games', 'Games'],
+    ['friends', 'Friends'],
+    ['inbox', 'Inbox'],
+    ['unread', 'Unread'],
+    ['balance', 'Balance'],
+    ['credits', 'Credits'],
+    ['coins', 'Coins'],
+    ['robux', 'Robux'],
+    ['wallet', 'Wallet'],
+    ['nitro', 'Nitro'],
+    ['prime', 'Prime'],
+    ['level', 'Level'],
+    ['partner', 'Partner'],
+    ['affiliate', 'Affiliate'],
+    ['projects', 'Projects'],
+    ['limits', 'Limits'],
+    ['workspaces', 'Workspaces'],
+    ['searches', 'Searches'],
+  ]
+  for (const [k, label] of candidates) {
+    if (m[k] !== undefined && m[k] !== null && m[k] !== '') {
+      list.push({ label, value: formatBadgeValue(m[k]) })
+    }
+  }
+  return list.slice(0, 6)
+}
+
+const total = computed(() => Math.max(bundles.value.length, discoveredTotal.value, Object.keys(updates.value).length))
+const MAX_VISIBLE_ROWS = 80
+
+const visibleRows = computed<Row[]>(() => {
+  const uList = Object.values(updates.value)
+  const source = uList.length > 0 ? uList : bundles.value
+  const count = Math.min(source.length, MAX_VISIBLE_ROWS)
+  const visible: Row[] = []
+
+  for (let i = 0; i < count; i++) {
+    const item = source[i]
+    if (!item) continue
+    visible.push({
+      id: item.id,
+      site: item.site,
+      sourceFile: item.sourceFile,
+      cookieCount: item.cookieCount,
+      earliestExpiry: item.earliestExpiry,
+      status: (item as BundleUpdate).status || 'READY',
+      verdict: (item as BundleUpdate).verdict,
+      result: (item as BundleUpdate).result || (testableSites.value.includes(item.site) ? 'Ready · configured profile' : 'Ready · allowlist check'),
+      platform: (item as BundleUpdate).platform,
+      metadata: (item as BundleUpdate).metadata,
+      persisted: (item as BundleUpdate).persisted,
+    })
+  }
+
+  if (activeId.value && !visible.some((row) => row.id === activeId.value)) {
+    const activeUpdate = updates.value[activeId.value]
+    if (activeUpdate && visible.length > 0) {
+      visible[visible.length - 1] = {
+        id: activeUpdate.id,
+        site: activeUpdate.site,
+        sourceFile: activeUpdate.sourceFile,
+        cookieCount: activeUpdate.cookieCount,
+        earliestExpiry: activeUpdate.earliestExpiry,
+        status: activeUpdate.status,
+        verdict: activeUpdate.verdict,
+        result: activeUpdate.result,
+        platform: activeUpdate.platform,
+        metadata: activeUpdate.metadata,
+        persisted: activeUpdate.persisted,
+      }
+    }
+  }
+
+  return visible
+})
+
+const hiddenRows = computed(() => Math.max(0, total.value - visibleRows.value.length))
+
+/** For the record currently being tested, show its live step instead of the label. */
+const currentStep = computed(() => {
+  const f = activeSteps.value[activeSteps.value.length - 1]
+  if (!f) return ''
+  return f.detail ? `${f.label} — ${f.detail}` : f.label
+})
+
+function detailFor(row: Row): string {
+  if (row.id === activeId.value && currentStep.value) return currentStep.value
+  return row.result
+}
+
+function loadDemo(kind: 'valid' | 'rejected') {
+  const val = kind === 'valid' ? 'valid' : 'expired'
+  const content = [
+    '# CookieCheck demo bundle (localhost)',
+    `localhost\tFALSE\t/\tFALSE\t0\tdemo_session\t${val}`,
+    'localhost\tFALSE\t/\tFALSE\t1999999999\tdemo_prefs\tdarkmode',
+  ].join('\n')
+  addFiles([new File([content], `demo-${kind}.txt`, { type: 'text/plain' })])
+}
+</script>
+
+<template>
+  <section aria-label="Session validation pipeline" class="rounded-panel border border-line bg-panel p-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center gap-2">
+      <IconShieldCheck :size="18" class="text-green" aria-hidden="true" />
+      <h2 class="text-[15px] font-bold text-forest">Session validation pipeline</h2>
+      <span class="rounded-full bg-forest px-2 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase">Live</span>
+      <span
+        class="ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold"
+        :class="browserAvailable === false ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200' : browserAvailable ? 'bg-ok-tile text-ok' : 'bg-neutral-tile text-neutral'"
+      >
+        <span class="size-1.5 rounded-full" :class="browserAvailable === false ? 'bg-amber-500' : browserAvailable ? 'bg-ok' : 'bg-neutral'" aria-hidden="true" />
+        {{ browserAvailable === false ? 'Browser unavailable (Fast HTTP)' : browserAvailable ? 'Chromium / Edge ready' : 'Checking…' }}
+      </span>
+    </div>
+
+    <p class="mt-2 text-[13px] leading-relaxed text-body">
+      Validation <span class="font-semibold text-forest">starts automatically</span> on import. Each
+      site's whole cookie bundle is loaded into an isolated headless browser and the site is actually
+      visited — one record at a time. Only sessions confirmed valid are saved. Large uploads take a
+      while (a few seconds per site); you can stop anytime.
+    </p>
+
+    <!-- Live Chromium Download Progress Banner -->
+    <div
+      v-if="downloadState.downloading"
+      class="mt-2.5 rounded-field border border-blue-300 bg-blue-50/90 p-3 text-[12px] text-blue-900 dark:border-blue-700/50 dark:bg-blue-950/20 dark:text-blue-200"
+    >
+      <div class="flex items-center justify-between mb-1.5 font-semibold">
+        <span class="inline-flex items-center gap-1.5">
+          <IconRotateCw :size="14" class="animate-spin text-blue-600 dark:text-blue-400" />
+          Downloading Chromium browser automatically…
+        </span>
+        <span class="font-mono text-[11px]">{{ downloadState.progressPercent }}%</span>
+      </div>
+      <div class="h-2 w-full overflow-hidden rounded-full bg-blue-200 dark:bg-blue-900/50">
+        <div
+          class="h-full bg-blue-600 transition-all duration-300 dark:bg-blue-400"
+          :style="{ width: `${downloadState.progressPercent}%` }"
+        />
+      </div>
+      <p v-if="downloadState.totalBytes > 0" class="mt-1.5 font-mono text-[11px] text-blue-700 dark:text-blue-300">
+        {{ (downloadState.downloadedBytes / (1024 * 1024)).toFixed(1) }} MB / {{ (downloadState.totalBytes / (1024 * 1024)).toFixed(1) }} MB
+      </p>
+    </div>
+
+    <!-- Notice if system browser is not detected -->
+    <div
+      v-else-if="browserAvailable === false"
+      class="mt-2.5 rounded-field border border-amber-300 bg-amber-50/80 p-2.5 text-[12px] text-amber-800 dark:border-amber-700/50 dark:bg-amber-950/20 dark:text-amber-300"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="leading-relaxed">
+          <span class="font-bold">Notice:</span> System browser (Microsoft Edge or Google Chrome) was not detected. Fast HTTP platforms (Steam, Reddit, GOG, Roblox, Discord, ChatGPT, etc.) will still validate.
+        </p>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-field bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-cream hover:bg-amber-700 transition-colors cursor-pointer shrink-0"
+          @click="downloadBrowser"
+        >
+          <IconDownload :size="13" aria-hidden="true" />
+          Download Chromium automatically
+        </button>
+      </div>
+      <p v-if="downloadState.error" class="mt-1.5 text-danger font-semibold">
+        Download failed: {{ downloadState.error }}
+      </p>
+    </div>
+
+    <!-- Controls -->
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <button
+        v-if="running"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-field bg-danger px-4 py-2 text-[13px] font-bold text-cream transition-colors hover:opacity-90 cursor-pointer"
+        @click="cancel"
+      >
+        <IconCircleStop :size="15" aria-hidden="true" /> Stop
+      </button>
+      <button
+        v-else
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-field bg-green px-4 py-2 text-[13px] font-bold text-cream transition-colors hover:bg-forest disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        :disabled="raw.length === 0 || running"
+        @click="validate"
+      >
+        <IconRotateCw :size="15" aria-hidden="true" />
+        {{ doneCount ? 'Re-validate' : 'Validate sessions' }}
+      </button>
+
+      <!-- Parallel Worker Concurrency Control -->
+      <div class="inline-flex items-center gap-1.5 rounded-field border border-line bg-cream px-3 py-1.5 text-[12px] font-semibold text-forest">
+        <IconCpu :size="14" class="text-green shrink-0" aria-hidden="true" />
+        <span class="text-muted">Threads:</span>
+        <select
+          v-model.number="concurrency"
+          :disabled="running"
+          class="bg-transparent font-bold text-forest focus:outline-none cursor-pointer disabled:cursor-not-allowed"
+          title="Number of parallel validation workers running simultaneously"
+        >
+          <option :value="10">10 Parallel (Standard)</option>
+          <option :value="15">15 Parallel (Speedy)</option>
+          <option :value="20">20 Parallel (Default - Fast)</option>
+          <option :value="25">25 Parallel (High Speed)</option>
+          <option :value="30">30 Parallel (Turbo)</option>
+          <option :value="40">40 Parallel (Extreme)</option>
+          <option :value="50">50 Parallel (Max Capacity)</option>
+        </select>
+      </div>
+
+      <!-- Progress bar (always visible when bundles exist) -->
+      <div v-if="total > 0" class="flex min-w-[220px] flex-1 items-center gap-2.5">
+        <div class="h-2 flex-1 overflow-hidden rounded-full bg-line/80 relative">
+          <div
+            class="h-full rounded-full bg-green transition-all duration-300"
+            :class="{ 'animate-pulse': running }"
+            :style="{ width: `${total ? Math.min(100, Math.round((doneCount / total) * 100)) : 0}%` }"
+          />
+        </div>
+        <span class="shrink-0 text-[12px] font-semibold text-forest tabular-nums flex items-center gap-1.5">
+          <span>{{ doneCount }} / {{ total }}</span>
+          <span class="text-muted font-normal">({{ total ? Math.round((doneCount / total) * 100) : 0 }}%)</span>
+          <span v-if="validCount > 0" class="text-ok font-bold">· {{ validCount }} valid</span>
+        </span>
+      </div>
+      <span v-else class="text-[12px] text-muted">
+        0 bundles loaded
+      </span>
+
+      <span class="ml-auto flex items-center gap-1.5">
+        <span class="text-[11px] text-muted">Demo:</span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border border-line-warm bg-cream px-2.5 py-1 text-[11px] font-bold text-ok transition-colors hover:border-ok disabled:opacity-40 cursor-pointer"
+          :disabled="running"
+          @click="loadDemo('valid')"
+        >
+          <IconFlaskConical :size="12" aria-hidden="true" /> valid
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border border-line-warm bg-cream px-2.5 py-1 text-[11px] font-bold text-danger transition-colors hover:border-danger disabled:opacity-40 cursor-pointer"
+          :disabled="running"
+          @click="loadDemo('rejected')"
+        >
+          <IconFlaskConical :size="12" aria-hidden="true" /> rejected
+        </button>
+      </span>
+    </div>
+
+    <!-- Dedicated Live Progress & Status Card -->
+    <div v-if="running || doneCount > 0" class="mt-3.5 rounded-field border border-green/30 bg-ok-tile/40 p-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px] font-semibold text-forest">
+        <span class="flex items-center gap-2 min-w-0">
+          <IconLoaderCircle v-if="running" :size="16" class="animate-spin text-green shrink-0" aria-hidden="true" />
+          <IconCheckCircle2 v-else :size="16" class="text-ok shrink-0" aria-hidden="true" />
+          <span class="truncate">{{ running ? (currentStep || 'Validating cookie sessions across threads...') : 'Validation complete' }}</span>
+        </span>
+        <span class="font-mono text-[13px] text-green font-bold shrink-0">
+          {{ total ? Math.round((doneCount / total) * 100) : 0 }}% completed
+        </span>
+      </div>
+      <div class="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-line/80 relative">
+        <div
+          class="h-full bg-green rounded-full transition-all duration-300 ease-out"
+          :class="{ 'animate-pulse': running }"
+          :style="{ width: `${total ? Math.max(2, Math.min(100, Math.round((doneCount / total) * 100))) : 0}%` }"
+        />
+      </div>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+        <span>Tested: <strong class="text-forest">{{ doneCount }}</strong> of <strong class="text-forest">{{ total }}</strong> bundles</span>
+        <span v-if="validCount > 0" class="text-ok font-bold flex items-center gap-1">
+          <IconSparkles :size="12" /> {{ validCount }} authenticated sessions saved to SQLite
+        </span>
+        <span>Threads: <strong class="text-forest">{{ concurrency }} parallel workers</strong></span>
+      </div>
+    </div>
+
+    <!-- Stream Interruption Banner with One-Click Reconnect -->
+    <div v-if="error" class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-field border border-danger/30 bg-danger-tile p-3 text-[12px] text-danger">
+      <div class="flex items-center gap-2">
+        <IconAlertCircle :size="16" class="shrink-0" />
+        <span class="font-semibold">{{ error }}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-field bg-danger px-3 py-1.5 text-[11px] font-bold text-cream hover:opacity-90 transition-opacity cursor-pointer"
+          @click="resume"
+        >
+          <IconRotateCw :size="12" /> Reconnect to Stream
+        </button>
+      </div>
+    </div>
+    <details v-if="diagnostics.length" class="mt-2 rounded-field border border-line bg-sand/40 px-3 py-2 text-[12px] text-body">
+      <summary class="cursor-pointer font-semibold">Diagnostics ({{ diagnostics.length }})</summary>
+      <ul class="mt-2 space-y-1">
+        <li v-for="diagnostic in diagnostics.slice(-8)" :key="`${diagnostic.code}-${diagnostic.message}`">
+          {{ diagnostic.message }}
+        </li>
+      </ul>
+    </details>
+
+    <!-- Navigation Tabs: Successful Accounts Table vs Live Testing Stream -->
+    <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-line/60 pt-3">
+      <div class="inline-flex rounded-field border border-line bg-cream p-1" role="tablist" aria-label="Validation view modes">
+        <!-- Successful Accounts Tab -->
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="currentView === 'success'"
+          class="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-1.5 text-[12px] font-bold transition-all cursor-pointer"
+          :class="currentView === 'success' ? 'bg-forest text-cream shadow-xs' : 'text-body hover:text-forest hover:bg-sand/60'"
+          @click="currentView = 'success'"
+        >
+          <IconCheckCircle2 :size="14" class="text-ok" />
+          <span>Successful Accounts</span>
+          <span
+            class="rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono"
+            :class="successfulRows.length > 0 ? 'bg-ok text-white' : 'bg-sand text-muted'"
+          >
+            {{ successfulRows.length }}
+          </span>
+        </button>
+
+        <!-- Live Stream Tab -->
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="currentView === 'stream'"
+          class="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-1.5 text-[12px] font-bold transition-all cursor-pointer"
+          :class="currentView === 'stream' ? 'bg-forest text-cream shadow-xs' : 'text-body hover:text-forest hover:bg-sand/60'"
+          @click="currentView = 'stream'"
+        >
+          <IconActivity :size="14" />
+          <span>Live Testing Stream</span>
+          <span class="rounded-full bg-sand px-1.5 py-0.2 text-[10px] font-bold font-mono text-forest">
+            {{ total }}
+          </span>
+        </button>
+      </div>
+
+      <!-- Live status hint -->
+      <div class="text-[12px] text-muted flex items-center gap-2">
+        <span v-if="successfulRows.length > 0" class="inline-flex items-center gap-1 font-semibold text-ok">
+          <IconSparkles :size="13" />
+          {{ successfulRows.length }} verified account{{ successfulRows.length === 1 ? '' : 's' }} saved
+        </span>
+        <span v-else-if="running" class="inline-flex items-center gap-1.5 text-forest">
+          <IconLoaderCircle :size="13" class="animate-spin text-green" />
+          Testing session bundles in parallel...
+        </span>
+      </div>
+    </div>
+
+    <!-- VIEW 1: SUCCESSFUL ACCOUNTS TABLE -->
+    <div v-if="currentView === 'success'" class="mt-3">
+      <!-- If successful rows exist, render the full-featured accounts table -->
+      <div v-if="successfulRows.length" class="overflow-hidden rounded-card border border-line bg-panel shadow-[0_1px_0_rgba(22,36,30,0.04)]">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[850px] border-collapse text-left text-[13px]">
+            <thead>
+              <tr class="bg-sand/70 text-[11px] font-bold tracking-wide text-muted uppercase border-b border-line">
+                <th scope="col" class="px-3.5 py-2.5">Platform</th>
+                <th scope="col" class="px-3.5 py-2.5">Account / User</th>
+                <th scope="col" class="px-3.5 py-2.5">Key Details &amp; Plan</th>
+                <th scope="col" class="px-3.5 py-2.5">Site / Domain</th>
+                <th scope="col" class="px-3.5 py-2.5">Source File</th>
+                <th scope="col" class="px-3.5 py-2.5">Cookies</th>
+                <th scope="col" class="px-3.5 py-2.5">Status</th>
+                <th scope="col" class="px-3.5 py-2.5 text-right">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="row in pagedSuccessRows" :key="row.id">
+                <tr class="border-t border-line align-middle hover:bg-ok-tile/30 transition-colors">
+                  <!-- Platform -->
+                  <td class="px-3.5 py-2.5">
+                    <span
+                      v-if="row.platform && row.platform !== 'generic'"
+                      class="rounded-full bg-forest px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase"
+                    >
+                      {{ row.platform }}
+                    </span>
+                    <span v-else class="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold text-forest uppercase">
+                      {{ row.site.split('.')[0] }}
+                    </span>
+                  </td>
+
+                  <!-- Account / User Identifier -->
+                  <td class="px-3.5 py-2.5 font-semibold text-forest">
+                    <div class="flex items-center gap-2">
+                      <span class="grid size-6 place-items-center rounded-full bg-ok-tile text-green shrink-0" aria-hidden="true">
+                        <IconUser :size="12" />
+                      </span>
+                      <div class="min-w-0">
+                        <span class="font-bold text-forest block truncate max-w-[180px]">
+                          {{ getAccountIdentity(row.metadata)?.name || 'Authenticated Session' }}
+                        </span>
+                        <span v-if="getAccountIdentity(row.metadata)" class="text-[10px] text-muted font-normal block">
+                          {{ getAccountIdentity(row.metadata)?.type }}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Key Details & Plan -->
+                  <td class="px-3.5 py-2.5">
+                    <div v-if="getAccountBadges(row.metadata).length" class="flex flex-wrap gap-1">
+                      <span
+                        v-for="b in getAccountBadges(row.metadata)"
+                        :key="b.label"
+                        class="inline-flex items-center gap-1 rounded bg-cream border border-line px-1.5 py-0.5 text-[11px] text-forest font-medium"
+                      >
+                        <span class="text-muted text-[10px]">{{ b.label }}:</span>
+                        <span class="font-semibold">{{ b.value }}</span>
+                      </span>
+                    </div>
+                    <span v-else class="text-[12px] text-muted">Confirmed valid</span>
+                  </td>
+
+                  <!-- Site / Domain -->
+                  <td class="px-3.5 py-2.5 font-mono text-[12px] text-forest">
+                    {{ row.site }}
+                  </td>
+
+                  <!-- Source File -->
+                  <td class="px-3.5 py-2.5 text-[12px] text-muted truncate max-w-[130px]" :title="row.sourceFile || 'Imported batch'">
+                    <span class="inline-flex items-center gap-1">
+                      <IconFileText :size="12" class="text-muted shrink-0" />
+                      <span class="truncate">{{ row.sourceFile || 'batch' }}</span>
+                    </span>
+                  </td>
+
+                  <!-- Cookies & Expiry -->
+                  <td class="px-3.5 py-2.5 text-[12px] text-body">
+                    <span>{{ row.cookieCount }} cookies</span>
+                    <span v-if="row.earliestExpiry" class="block text-[10px] text-muted">
+                      exp. {{ formatDate(row.earliestExpiry) }}
+                    </span>
+                  </td>
+
+                  <!-- Status -->
+                  <td class="px-3.5 py-2.5">
+                    <div class="flex items-center gap-1.5">
+                      <span class="inline-flex items-center gap-1 rounded-full bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-ok">
+                        <IconCheckCircle2 :size="12" />
+                        Valid
+                      </span>
+                      <span
+                        v-if="row.persisted"
+                        class="inline-flex items-center gap-1 rounded-full bg-sand px-1.5 py-0.5 text-[10px] font-semibold text-forest"
+                        title="Saved to SQLite database"
+                      >
+                        <IconDatabase :size="10" />
+                      </span>
+                    </div>
+                  </td>
+
+                  <!-- Expand Details Action -->
+                  <td class="px-3.5 py-2.5 text-right">
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-field border border-line bg-cream px-2 py-1 text-[11px] font-bold text-forest hover:border-green hover:bg-ok-tile/50 cursor-pointer transition-colors"
+                      :aria-expanded="expandedSuccess.has(row.id)"
+                      @click="toggleSuccessExpand(row.id)"
+                    >
+                      <span>{{ expandedSuccess.has(row.id) ? 'Hide' : 'Inspect' }}</span>
+                      <IconChevronDown
+                        :size="12"
+                        class="transition-transform"
+                        :class="expandedSuccess.has(row.id) ? 'rotate-180' : ''"
+                      />
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Expanded Metadata Drawer -->
+                <tr v-if="expandedSuccess.has(row.id)" class="bg-cream/60 border-t border-line">
+                  <td colspan="8" class="px-4 py-3">
+                    <div class="rounded-card border border-line bg-panel p-3">
+                      <div class="flex items-center justify-between pb-2 border-b border-line mb-2">
+                        <p class="text-[12px] font-bold text-forest flex items-center gap-1.5">
+                          <IconSparkles :size="14" class="text-green" />
+                          Extracted Account Metadata &amp; Details
+                        </p>
+                        <span class="text-[11px] font-mono text-muted">Session ID: {{ row.id }}</span>
+                      </div>
+
+                      <div v-if="row.metadata && Object.keys(row.metadata).length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                        <div
+                          v-for="(val, key) in row.metadata"
+                          :key="String(key)"
+                          class="rounded border border-line bg-cream p-2 text-[12px]"
+                        >
+                          <span class="font-bold text-muted uppercase text-[10px] block">{{ String(key) }}</span>
+                          <span class="font-semibold text-forest break-words">{{ String(val) }}</span>
+                        </div>
+                      </div>
+                      <div v-else class="text-[12px] text-muted py-1">
+                        No extra profile metadata fields were returned by the enricher for this session.
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Controls for Successful Accounts -->
+        <div
+          v-if="totalSuccessPages > 1"
+          class="flex items-center justify-between border-t border-line bg-sand/30 px-3.5 py-2 text-[12px]"
+        >
+          <span class="text-muted">
+            Page <span class="font-bold text-forest">{{ successPage }}</span> of <span class="font-bold text-forest">{{ totalSuccessPages }}</span>
+            <span class="font-normal text-muted">({{ successfulRows.length }} accounts)</span>
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              :disabled="successPage <= 1"
+              class="rounded border border-line bg-cream px-2 py-0.5 font-semibold text-forest hover:bg-sand/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              @click="successPage--"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              :disabled="successPage >= totalSuccessPages"
+              class="rounded border border-line bg-cream px-2 py-0.5 font-semibold text-forest hover:bg-sand/60 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              @click="successPage++"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state when no successful accounts are found yet -->
+      <div v-else class="rounded-panel border border-line bg-panel p-8 text-center">
+        <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-sand text-forest">
+          <IconShieldCheck :size="24" class="text-green" />
+        </div>
+        <h3 class="mt-3 text-[15px] font-bold text-forest">No successful accounts found yet</h3>
+        <p class="mt-1 text-[13px] text-muted max-w-md mx-auto leading-relaxed">
+          {{ running
+            ? `Currently validating sessions (${doneCount} of ${total} tested so far). Verified accounts with extracted usernames and subscriptions will appear here in real time.`
+            : 'Run a validation to test your loaded cookies. Valid authenticated accounts will be populated in this table automatically.' }}
+        </p>
+        <div class="mt-4 flex justify-center">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-field border border-line bg-cream px-3 py-1.5 text-[12px] font-bold text-forest hover:border-green cursor-pointer"
+            @click="currentView = 'stream'"
+          >
+            <IconActivity :size="14" />
+            <span>Switch to Live Testing Stream</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: LIVE TESTING STREAM (All in-flight and processed bundles) -->
+    <div v-else class="mt-3">
+      <!-- Prominent notice if successful accounts were found while on the stream view -->
+      <div
+        v-if="successfulRows.length > 0"
+        class="mb-3 flex items-center justify-between rounded-field bg-ok-tile/90 border border-ok/40 px-3.5 py-2 text-[13px] text-forest"
+      >
+        <div class="flex items-center gap-2">
+          <IconCheckCircle2 :size="16" class="text-ok shrink-0" />
+          <span class="font-bold">{{ successfulRows.length }} Successful {{ successfulRows.length === 1 ? 'Account' : 'Accounts' }} Found!</span>
+        </div>
+        <button
+          type="button"
+          class="rounded-field bg-forest px-3 py-1 text-[11px] font-bold text-cream hover:bg-forest/90 cursor-pointer inline-flex items-center gap-1"
+          @click="currentView = 'success'"
+        >
+          <span>View in Accounts Table</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Live records stream -->
+      <ul
+        ref="listEl"
+        class="max-h-104 space-y-1.5 overflow-y-auto rounded-card border border-line bg-cream/30 p-1.5"
+      >
+        <li
+          v-for="row in visibleRows"
+          :key="row.id"
+          :data-id="row.id"
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border px-3 py-2 text-[13px] transition-colors"
+          :class="row.id === activeId ? 'border-green bg-ok-tile/60 shadow-[0_0_0_1px_var(--color-green)]' : 'border-line bg-panel'"
+        >
+          <IconLoaderCircle
+            v-if="validationStatusDisplay(row.verdict || row.status).spinning"
+            :size="14"
+            class="shrink-0 animate-spin text-green"
+            aria-hidden="true"
+          />
+          <span class="min-w-[9rem] font-semibold text-forest">{{ row.site }}</span>
+          <span class="text-[11px] text-muted">{{ row.cookieCount }} cookie{{ row.cookieCount === 1 ? '' : 's' }}</span>
+          <ValidatorStatusBadge
+            :tone="validationStatusDisplay(row.verdict || row.status).tone"
+            :label="validationStatusDisplay(row.verdict || row.status).label"
+          />
+          <span
+            class="text-[12px]"
+            :class="row.id === activeId ? 'font-semibold text-green' : 'text-body'"
+          >{{ detailFor(row) }}</span>
+          <span
+            v-if="row.platform && row.platform !== 'generic'"
+            class="rounded-full bg-forest px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase"
+          >{{ row.platform }}</span>
+          <span
+            v-if="row.persisted"
+            class="inline-flex items-center gap-1 rounded-full bg-ok-tile px-1.5 py-0.5 text-[10px] font-bold text-ok"
+          >
+            <IconDatabase :size="10" aria-hidden="true" /> saved
+          </span>
+          <span class="ml-auto text-[12px] text-muted">
+            <template v-if="row.earliestExpiry">{{ formatDate(row.earliestExpiry) }}</template>
+            <template v-else>—</template>
+          </span>
+        </li>
+
+        <li
+          v-if="hiddenRows"
+          class="rounded-card border border-line bg-sand/50 px-3 py-2 text-center text-[12px] font-semibold text-muted"
+        >
+          Showing {{ visibleRows.length }} of {{ total.toLocaleString() }} rows while validation runs.
+        </li>
+
+        <li v-if="total === 0" class="rounded-card border border-line bg-cream/40 px-3 py-8 text-center text-[13px] text-muted">
+          Import cookies (or load a demo) to build session bundles — validation starts automatically.
+        </li>
+      </ul>
+    </div>
+  </section>
+</template>

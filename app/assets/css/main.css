@@ -1,0 +1,95 @@
+/* Tailwind first so its preflight sits at the bottom of the cascade. */
+@import "./tailwind.css";
+
+/*
+ * Global element styles live in `@layer base` on purpose.
+ *
+ * Unlayered CSS beats *every* layered rule, so writing these at the top level would
+ * make `a { color: … }` win against Tailwind's own `text-*` utilities. Inside `base`
+ * they sit below `utilities`, which is where defaults belong.
+ */
+@layer base {
+  html {
+    background: var(--color-cream);
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-forest);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-green);
+  }
+
+  a:hover {
+    color: var(--color-coral);
+  }
+
+  ::selection {
+    background: var(--color-yellow);
+    color: var(--color-forest);
+  }
+
+  /* Visible keyboard focus on every interactive control (see NUXT-4-BEST-PRACTICES.md).
+     `:focus-visible` keeps the ring off mouse clicks but always on for keyboard users. */
+  :where(a, button, input, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Themed scrollbar. `scrollbar-color` covers Firefox; the webkit pseudo-elements
+     cover Chromium/Safari. Applied globally so it reaches nested scroll containers. */
+  * {
+    scrollbar-color: var(--color-line-warm) transparent;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--color-line-warm);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-muted);
+  }
+}
+
+/* Skeleton shimmer — a highlight band sweeping across the placeholder. */
+@keyframes cc-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/*
+ * Anyone who has asked their OS to reduce motion gets no shimmer and no smooth
+ * scroll. Components that start JS timers check this preference in JS too.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
