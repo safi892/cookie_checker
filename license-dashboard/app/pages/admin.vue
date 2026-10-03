@@ -25,12 +25,11 @@
         <div class="flex items-center gap-3">
           <!-- DB status pill -->
           <div
-            class="hidden items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium sm:flex"
-            :class="isMemoryDb ? 'border-amber-500/30 bg-amber-500/10 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'"
-            :title="isMemoryDb ? 'Running in temporary memory. Connect Neon PostgreSQL in Vercel settings.' : 'Connected to PostgreSQL'"
+            class="hidden items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 sm:flex"
+            title="Connected to SQLite Database"
           >
-            <span class="h-2 w-2 rounded-full" :class="isMemoryDb ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'" />
-            <span>{{ isMemoryDb ? 'Memory Test Mode' : 'PostgreSQL Live' }}</span>
+            <span class="h-2 w-2 rounded-full bg-emerald-400" />
+            <span>SQLite Active</span>
           </div>
 
           <!-- Refresh button -->
@@ -80,21 +79,21 @@
         <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 shadow-sm backdrop-blur-sm">
           <p class="text-xs font-medium uppercase tracking-wider text-emerald-400">Active Licenses</p>
           <p class="mt-2 text-3xl font-extrabold text-emerald-300 tracking-tight">{{ stats.active }}</p>
-          <p class="mt-1 text-[11px] text-emerald-500/80">Authorized & in service</p>
+          <p class="mt-1 text-[11px] text-emerald-500/80">Authorized & running</p>
         </div>
 
         <!-- Bound Devices -->
         <div class="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 shadow-sm backdrop-blur-sm">
           <p class="text-xs font-medium uppercase tracking-wider text-cyan-400">Bound PCs (HWID)</p>
           <p class="mt-2 text-3xl font-extrabold text-cyan-300 tracking-tight">{{ stats.bound }}</p>
-          <p class="mt-1 text-[11px] text-cyan-500/80">Locked computers</p>
+          <p class="mt-1 text-[11px] text-cyan-500/80">Hardware locked</p>
         </div>
 
-        <!-- Expired / Revoked -->
+        <!-- Deactivated / Expired -->
         <div class="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 shadow-sm backdrop-blur-sm">
-          <p class="text-xs font-medium uppercase tracking-wider text-rose-400">Expired / Revoked</p>
-          <p class="mt-2 text-3xl font-extrabold text-rose-300 tracking-tight">{{ stats.expired + stats.revoked }}</p>
-          <p class="mt-1 text-[11px] text-rose-500/80">{{ stats.expired }} expired · {{ stats.revoked }} disabled</p>
+          <p class="text-xs font-medium uppercase tracking-wider text-rose-400">Deactivated / Expired</p>
+          <p class="mt-2 text-3xl font-extrabold text-rose-300 tracking-tight">{{ stats.revoked + stats.expired }}</p>
+          <p class="mt-1 text-[11px] text-rose-500/80">{{ stats.revoked }} deactivated · {{ stats.expired }} expired</p>
         </div>
       </div>
 
@@ -118,16 +117,21 @@
         </div>
 
         <!-- Right Side: Filter Pills + Generate Button -->
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
           <div class="inline-flex rounded-xl border border-slate-800 bg-slate-900/60 p-1 text-xs">
             <button
-              v-for="f in ['all', 'active', 'bound', 'expired'] as const"
+              v-for="f in ['all', 'active', 'deactivated', 'bound', 'expired'] as const"
               :key="f"
-              class="rounded-lg px-3 py-1 font-semibold capitalize transition-all cursor-pointer"
-              :class="currentFilter === f ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'"
+              class="rounded-lg px-2.5 py-1 font-semibold capitalize transition-all cursor-pointer"
+              :class="currentFilter === f 
+                ? (f === 'deactivated' ? 'bg-rose-500 text-white shadow-xs' : 'bg-slate-800 text-white shadow-xs')
+                : (f === 'deactivated' ? 'text-rose-400 hover:text-rose-300' : 'text-slate-400 hover:text-slate-200')"
               @click="currentFilter = f"
             >
               {{ f }}
+              <span v-if="f === 'deactivated' && stats.revoked > 0" class="ml-1 rounded-full bg-rose-500/20 px-1.5 py-0.2 text-[10px] text-rose-300">
+                {{ stats.revoked }}
+              </span>
             </button>
           </div>
 
@@ -155,7 +159,7 @@
                 <th class="px-5 py-3.5">Client / Owner</th>
                 <th class="px-5 py-3.5">Locked Computer (HWID)</th>
                 <th class="px-5 py-3.5">Duration & Expiry</th>
-                <th class="px-5 py-3.5 text-center">Status</th>
+                <th class="px-5 py-3.5 text-center">Status / Deactivate</th>
                 <th class="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -186,16 +190,27 @@
                 </td>
               </tr>
 
-              <!-- Rows -->
+              <!-- Rows (With Highlighting for Deactivated Keys) -->
               <tr
                 v-for="k in filteredKeys"
                 :key="k.id"
-                class="hover:bg-slate-800/30 transition-colors group"
+                class="transition-all duration-150 group"
+                :class="!k.is_active 
+                  ? 'bg-rose-950/30 border-l-4 border-l-rose-500 hover:bg-rose-950/45 text-slate-300' 
+                  : 'hover:bg-slate-800/30 border-l-4 border-l-transparent text-slate-200'"
               >
                 <!-- Key Code -->
-                <td class="px-5 py-4 font-mono font-bold text-white whitespace-nowrap">
+                <td class="px-5 py-4 font-mono font-bold whitespace-nowrap">
                   <div class="flex items-center gap-2">
-                    <span class="tracking-wide text-emerald-400">{{ k.key_code }}</span>
+                    <!-- Key display: strikethrough & rose if deactivated, emerald if active -->
+                    <span
+                      class="tracking-wide text-xs"
+                      :class="!k.is_active ? 'text-rose-400 line-through opacity-85' : 'text-emerald-400'"
+                    >
+                      {{ k.key_code }}
+                    </span>
+
+                    <!-- Copy Button -->
                     <button
                       type="button"
                       class="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-slate-200 transition-colors cursor-pointer"
@@ -210,6 +225,18 @@
                         <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
                       </svg>
                     </button>
+
+                    <!-- Deactivated Badge -->
+                    <span
+                      v-if="!k.is_active"
+                      class="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 shadow-xs"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                      </svg>
+                      <span>DEACTIVATED</span>
+                    </span>
                   </div>
                 </td>
 
@@ -228,7 +255,8 @@
                       <span
                         v-for="hwid in k.bound_hwids"
                         :key="hwid"
-                        class="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-cyan-300"
+                        class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium"
+                        :class="!k.is_active ? 'border-rose-500/30 bg-rose-500/10 text-rose-300' : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <rect width="20" height="14" x="2" y="3" rx="2"/>
@@ -261,7 +289,10 @@
                 <!-- Duration & Expiry -->
                 <td class="px-5 py-4 whitespace-nowrap">
                   <div class="flex items-center gap-2">
-                    <span class="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-300">
+                    <span
+                      class="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
+                      :class="!k.is_active ? 'bg-rose-900/40 text-rose-300 border border-rose-800/50' : 'bg-slate-800 text-slate-300'"
+                    >
                       {{ k.plan_duration }}
                     </span>
                     <span
@@ -279,33 +310,57 @@
                   </div>
                 </td>
 
-                <!-- Status Switch -->
+                <!-- Status / Deactivate Toggle -->
                 <td class="px-5 py-4 text-center">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer"
-                    :class="k.is_active ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' : 'border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'"
-                    :title="k.is_active ? 'Click to disable/revoke this key' : 'Click to re-activate this key'"
+                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer shadow-sm"
+                    :class="k.is_active 
+                      ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/40' 
+                      : 'border border-rose-500/60 bg-rose-500/20 text-rose-300 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40'"
+                    :title="k.is_active ? 'Click to DEACTIVATE this key immediately' : 'Click to RE-ACTIVATE this key'"
                     @click="toggleKeyStatus(k)"
                   >
-                    <span class="h-1.5 w-1.5 rounded-full" :class="k.is_active ? 'bg-emerald-400' : 'bg-rose-400'" />
-                    <span>{{ k.is_active ? 'Active' : 'Revoked' }}</span>
+                    <span class="h-2 w-2 rounded-full" :class="k.is_active ? 'bg-emerald-400' : 'bg-rose-500 animate-pulse'" />
+                    <span>{{ k.is_active ? 'Active' : 'Deactivated' }}</span>
                   </button>
                 </td>
 
                 <!-- Actions -->
                 <td class="px-5 py-4 text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    class="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
-                    title="Delete Key"
-                    @click="confirmDeleteKey(k)"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                  </button>
+                  <div class="flex items-center justify-end gap-1.5">
+                    <!-- Quick Toggle Deactivate / Activate Button -->
+                    <button
+                      type="button"
+                      class="rounded-lg p-1.5 transition-colors cursor-pointer"
+                      :class="k.is_active 
+                        ? 'text-slate-400 hover:bg-rose-500/20 hover:text-rose-300' 
+                        : 'text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300'"
+                      :title="k.is_active ? 'Deactivate Key' : 'Re-activate Key'"
+                      @click="toggleKeyStatus(k)"
+                    >
+                      <svg v-if="k.is_active" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                      </svg>
+                      <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                      </svg>
+                    </button>
+
+                    <!-- Delete Key Button -->
+                    <button
+                      type="button"
+                      class="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
+                      title="Permanently Delete Key"
+                      @click="confirmDeleteKey(k)"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      </svg>
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -316,7 +371,7 @@
 
     <!-- Modal: Generate License Key -->
     <div v-if="showCreateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div class="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div class="w-full max-w-xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-800 pb-4">
           <div class="flex items-center gap-2.5">
             <div class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400">
@@ -329,7 +384,7 @@
           </div>
           <button
             type="button"
-            class="text-slate-500 hover:text-slate-300 cursor-pointer"
+            class="text-slate-500 hover:text-slate-300 cursor-pointer text-lg font-bold"
             @click="showCreateModal = false"
           >
             ✕
@@ -351,18 +406,56 @@
 
           <!-- Plan Duration -->
           <div>
-            <label class="block text-xs font-semibold text-slate-300">Plan Duration</label>
-            <div class="mt-2 grid grid-cols-3 gap-2">
-              <button
-                v-for="d in planOptions"
-                :key="d.value"
-                type="button"
-                class="rounded-xl border px-3 py-2 text-center text-xs font-bold transition-all cursor-pointer"
-                :class="newKeyForm.planDuration === d.value ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300 shadow-sm' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'"
-                @click="newKeyForm.planDuration = d.value"
-              >
-                {{ d.label }}
-              </button>
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-semibold text-slate-300">Token Duration / Expiry</label>
+              <span class="text-[11px] font-bold text-emerald-400">Selected: {{ newKeyForm.planDuration.toUpperCase() }}</span>
+            </div>
+
+            <!-- Short-term / Hours / Days -->
+            <div class="mt-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Short-Term / Hours & Days</span>
+              <div class="mt-1 grid grid-cols-6 gap-1.5">
+                <button
+                  v-for="d in shortTermOptions"
+                  :key="d.value"
+                  type="button"
+                  class="rounded-lg border px-2 py-1.5 text-center text-xs font-bold transition-all cursor-pointer"
+                  :class="newKeyForm.planDuration === d.value ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-sm' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'"
+                  @click="newKeyForm.planDuration = d.value"
+                >
+                  {{ d.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Standard Plans -->
+            <div class="mt-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Standard Plans</span>
+              <div class="mt-1 grid grid-cols-6 gap-1.5">
+                <button
+                  v-for="d in standardOptions"
+                  :key="d.value"
+                  type="button"
+                  class="rounded-lg border px-2 py-1.5 text-center text-xs font-bold transition-all cursor-pointer"
+                  :class="newKeyForm.planDuration === d.value ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-sm' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'"
+                  @click="newKeyForm.planDuration = d.value"
+                >
+                  {{ d.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Custom Duration Input -->
+            <div class="mt-2.5 flex items-center gap-2">
+              <span class="text-xs text-slate-400">Custom Duration:</span>
+              <input
+                v-model="customDurationInput"
+                type="text"
+                placeholder="e.g. 2h, 4h, 14d, 45d"
+                class="w-32 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
+                @input="applyCustomDuration"
+              />
+              <span class="text-[10px] text-slate-500">(h = hours, d = days, w = weeks, m = months, y = years)</span>
             </div>
           </div>
 
@@ -436,7 +529,7 @@
 
         <h3 class="mt-3 text-lg font-bold text-white">License Key Generated!</h3>
         <p class="mt-1 text-xs text-slate-400">
-          Issued to <strong class="text-white">{{ createdKeyResult.client_name }}</strong> ({{ createdKeyResult.plan_duration }})
+          Issued to <strong class="text-white">{{ createdKeyResult.client_name }}</strong> (Duration: <strong class="text-emerald-400">{{ createdKeyResult.plan_duration.toUpperCase() }}</strong>)
         </p>
 
         <!-- Big Key Display -->
@@ -486,16 +579,25 @@ interface LicenseKeyItem {
 const keys = ref<LicenseKeyItem[]>([])
 const stats = ref({ total: 0, active: 0, bound: 0, expired: 0, revoked: 0 })
 const loading = ref(false)
-const isMemoryDb = ref(false)
 const searchQuery = ref('')
-const currentFilter = ref<'all' | 'active' | 'bound' | 'expired'>('all')
+const currentFilter = ref<'all' | 'active' | 'deactivated' | 'bound' | 'expired'>('all')
 
 const showCreateModal = ref(false)
 const creatingKey = ref(false)
 const createdKeyResult = ref<LicenseKeyItem | null>(null)
 const copiedKey = ref<string | null>(null)
+const customDurationInput = ref('')
 
-const planOptions = [
+const shortTermOptions = [
+  { label: '1 Hour', value: '1h' },
+  { label: '3 Hours', value: '3h' },
+  { label: '6 Hours', value: '6h' },
+  { label: '12 Hours', value: '12h' },
+  { label: '1 Day', value: '1d' },
+  { label: '3 Days', value: '3d' },
+]
+
+const standardOptions = [
   { label: '7 Days', value: '7d' },
   { label: '30 Days', value: '30d' },
   { label: '90 Days', value: '90d' },
@@ -511,6 +613,12 @@ const newKeyForm = ref({
   customPrefix: 'CK-PRO',
   notes: '',
 })
+
+function applyCustomDuration() {
+  if (customDurationInput.value.trim()) {
+    newKeyForm.value.planDuration = customDurationInput.value.trim().toLowerCase()
+  }
+}
 
 async function fetchKeys() {
   loading.value = true
@@ -542,11 +650,14 @@ const filteredKeys = computed(() => {
   if (currentFilter.value === 'active') {
     return keys.value.filter((k) => k.is_active && (!k.expires_at || new Date(k.expires_at) > now))
   }
+  if (currentFilter.value === 'deactivated') {
+    return keys.value.filter((k) => !k.is_active)
+  }
   if (currentFilter.value === 'bound') {
     return keys.value.filter((k) => k.bound_hwids && k.bound_hwids.length > 0)
   }
   if (currentFilter.value === 'expired') {
-    return keys.value.filter((k) => !k.is_active || (k.expires_at && new Date(k.expires_at) <= now))
+    return keys.value.filter((k) => k.expires_at && new Date(k.expires_at) <= now)
   }
   return keys.value
 })
@@ -567,6 +678,7 @@ async function handleCreateKey() {
       customPrefix: 'CK-PRO',
       notes: '',
     }
+    customDurationInput.value = ''
     await fetchKeys()
   } catch (err: any) {
     alert(err?.data?.statusMessage || 'Failed to generate key')
@@ -631,21 +743,29 @@ function formatDate(iso: string): string {
 }
 
 function getExpiryText(k: LicenseKeyItem): string {
+  if (!k.is_active) return 'Deactivated by Admin'
   if (!k.expires_at) return 'Lifetime Access'
   const exp = new Date(k.expires_at)
   const diffMs = exp.getTime() - Date.now()
   if (diffMs <= 0) return 'Expired'
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-  if (days === 0) return 'Expires Today'
-  return `${days} day${days > 1 ? 's' : ''} left`
+  const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+  const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
+
+  if (days > 0) return `${days}d ${hours}h left`
+  if (hours > 0) return `${hours}h ${minutes}m left`
+  if (minutes > 0) return `${minutes}m left`
+  return '< 1m left'
 }
 
 function getExpiryClass(k: LicenseKeyItem): string {
+  if (!k.is_active) return 'text-rose-400 font-bold'
   if (!k.expires_at) return 'text-emerald-400 font-semibold'
   const exp = new Date(k.expires_at)
   const diffMs = exp.getTime() - Date.now()
   if (diffMs <= 0) return 'text-rose-400 font-bold'
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  if (days === 0) return 'text-amber-400 font-bold'
   if (days < 5) return 'text-amber-400 font-bold'
   return 'text-slate-300'
 }
@@ -657,12 +777,11 @@ async function handleLogout() {
 
 onMounted(async () => {
   try {
-    const me = await $fetch<{ authenticated: boolean; isMemoryDb: boolean }>('/api/admin/me')
+    const me = await $fetch<{ authenticated: boolean }>('/api/admin/me')
     if (!me.authenticated) {
       await navigateTo('/login')
       return
     }
-    isMemoryDb.value = me.isMemoryDb
     await fetchKeys()
   } catch {
     await navigateTo('/login')

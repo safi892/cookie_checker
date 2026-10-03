@@ -37,13 +37,24 @@ function calculateExpiry(duration, fromDate = new Date()) {
     return null
   }
   const d = new Date(fromDate.getTime())
+  if (normalized.endsWith('h')) {
+    const hours = parseInt(normalized.slice(0, -1), 10) || 1
+    d.setTime(d.getTime() + hours * 60 * 60 * 1000)
+    return d
+  }
   if (normalized.endsWith('d')) {
-    const days = parseInt(normalized.slice(0, -1), 10) || 30
+    const days = parseInt(normalized.slice(0, -1), 10) || 1
     d.setDate(d.getDate() + days)
     return d
   }
-  if (normalized.endsWith('m')) {
-    const months = parseInt(normalized.slice(0, -1), 10) || 1
+  if (normalized.endsWith('w')) {
+    const weeks = parseInt(normalized.slice(0, -1), 10) || 1
+    d.setDate(d.getDate() + weeks * 7)
+    return d
+  }
+  if (normalized.endsWith('mo') || normalized.endsWith('m')) {
+    const cleanStr = normalized.endsWith('mo') ? normalized.slice(0, -2) : normalized.slice(0, -1)
+    const months = parseInt(cleanStr, 10) || 1
     d.setMonth(d.getMonth() + months)
     return d
   }
@@ -56,8 +67,17 @@ function calculateExpiry(duration, fromDate = new Date()) {
   return d
 }
 
-test('calculateExpiry handles 7d, 30d, 90d, 1y, and lifetime', () => {
+test('calculateExpiry handles hours (1h, 6h), 1d, 7d, 30d, 90d, 1y, and lifetime', () => {
   const base = new Date('2026-01-01T00:00:00Z')
+
+  const exp1h = calculateExpiry('1h', base)
+  assert.equal(exp1h.toISOString(), '2026-01-01T01:00:00.000Z')
+
+  const exp6h = calculateExpiry('6h', base)
+  assert.equal(exp6h.toISOString(), '2026-01-01T06:00:00.000Z')
+
+  const exp1d = calculateExpiry('1d', base)
+  assert.equal(exp1d.toISOString(), '2026-01-02T00:00:00.000Z')
 
   const exp7d = calculateExpiry('7d', base)
   assert.equal(exp7d.toISOString(), '2026-01-08T00:00:00.000Z')
