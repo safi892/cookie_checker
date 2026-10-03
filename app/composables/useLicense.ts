@@ -29,8 +29,12 @@ function getLicenseServerUrl(): string {
   }
   const config = useRuntimeConfig()
   const configured = (config.public?.licenseServerUrl as string) || ''
-  return configured.trim().replace(/\/+$/, '')
+  if (configured && configured.trim()) return configured.trim().replace(/\/+$/, '')
+
+  // Default to localhost:3001 for local development
+  return 'http://localhost:3001'
 }
+
 
 export function useLicense() {
   const daysRemaining = computed(() => {
@@ -135,6 +139,14 @@ export function useLicense() {
         return
       }
 
+      // Purge stale local dummy tokens so the app communicates with the real dashboard
+      if (parsed.token?.startsWith('LOCAL-')) {
+        localStorage.removeItem(STORAGE_KEY)
+        licenseData.value = null
+        isLicensed.value = false
+        return
+      }
+
       // Check client-side expiration
       if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
         isLicensed.value = false
@@ -187,66 +199,44 @@ export function useLicense() {
         localStorage.setItem('cookie_validator_server_url', customServerUrl.trim())
       }
 
-      // If server URL is configured, activate with remote Vercel API
-      if (serverBase) {
-        const res = await $fetch<{
-          success: boolean
-          token: string
-          clientName: string
-          plan: string
-          expiresAt: string | null
-          message?: string
-        }>(`${serverBase}/api/license/activate`, {
-          method: 'POST',
-          body: {
-            key: cleanKey,
-            hwid: activeHwid,
-            deviceName: typeof navigator !== 'undefined' ? navigator.userAgent : 'DesktopApp',
-          },
-        })
+      if (!serverBase) {
+        throw new Error('License server URL is not configured. Please set your License Server URL (e.g. http://localhost:3001).')
+      }
 
-        if (res.success && res.token) {
-          const session: LicenseSessionData = {
-            key: cleanKey,
-            clientName: res.clientName || 'Client',
-            plan: res.plan || '30d',
-            hwid: activeHwid,
-            token: res.token,
-            expiresAt: res.expiresAt,
-            lastVerifiedAt: Date.now(),
-          }
+      const res = await $fetch<{
+        success: boolean
+        token: string
+        clientName: string
+        plan: string
+        expiresAt: string | null
+        message?: string
+      }>(`${serverBase}/api/license/activate`, {
+        method: 'POST',
+        body: {
+          key: cleanKey,
+          hwid: activeHwid,
+          deviceName: typeof navigator !== 'undefined' ? navigator.userAgent : 'DesktopApp',
+        },
+      })
 
-          if (import.meta.client) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-          }
-
-          licenseData.value = session
-          isLicensed.value = true
-          return { success: true, message: res.message || 'License activated successfully!' }
+      if (res.success && res.token) {
+        const session: LicenseSessionData = {
+          key: cleanKey,
+          clientName: res.clientName || 'Client',
+          plan: res.plan || '30d',
+          hwid: activeHwid,
+          token: res.token,
+          expiresAt: res.expiresAt,
+          lastVerifiedAt: Date.now(),
         }
-      } else {
-        // Local offline / demo key support when server URL is not configured
-        if (cleanKey.startsWith('CK-PRO-') || cleanKey.startsWith('CK-VIP-') || cleanKey.length >= 10) {
-          const session: LicenseSessionData = {
-            key: cleanKey,
-            clientName: 'Local Authorized User',
-            plan: '30d',
-            hwid: activeHwid,
-            token: `LOCAL-${Date.now()}`,
-            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-            lastVerifiedAt: Date.now(),
-          }
 
-          if (import.meta.client) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-          }
-
-          licenseData.value = session
-          isLicensed.value = true
-          return { success: true, message: 'License activated in local mode.' }
-        } else {
-          throw new Error('Invalid license format. Expected format: CK-PRO-XXXX-XXXX-XXXX')
+        if (import.meta.client) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
         }
+
+        licenseData.value = session
+        isLicensed.value = true
+        return { success: true, message: res.message || 'License activated successfully!' }
       }
 
       throw new Error('Activation failed. Please check your license key.')
