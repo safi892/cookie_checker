@@ -1,0 +1,308 @@
+import { ref, computed } from 'vue'
+
+export interface LicenseSessionData {
+  key: string
+  clientName: string
+  plan: string
+  hwid: string
+  token: string
+  expiresAt: string | null
+  lastVerifiedAt: number
+}
+
+const STORAGE_KEY = 'cookie_validator_license_v1'
+const DEV_HWID_KEY = 'cookie_validator_dev_hwid_v1'
+
+const isLicensed = ref(false)
+const isChecking = ref(true)
+const isActivating = ref(false)
+const hwid = ref('')
+const licenseData = ref<LicenseSessionData | null>(null)
+const errorMessage = ref('')
+const isTauriEnv = ref(false)
+
+function getLicenseServerUrl(): string {
+  if (import.meta.client) {
+    const custom = localStorage.getItem('cookie_validator_server_url')
+    if (custom && custom.trim()) return custom.trim().replace(/\/+$/, '')
+  }
+  const config = useRuntimeConfig()
+  const configured = (config.public?.licenseServerUrl as string) || ''
+  return configured.trim().replace(/\/+$/, '')
+}
+
+export function useLicense() {
+  const daysRemaining = computed(() => {
+    if (!licenseData.value) return 0
+    if (!licenseData.value.expiresAt) return 9999 // Lifetime
+    const exp = new Date(licenseData.value.expiresAt).getTime()
+    const diff = exp - Date.now()
+    if (diff <= 0) return 0
+    return Math.ceil(diff / (1000 * 60 * 60 * 24))
+  })
+
+  const isExpired = computed(() => {
+    if (!licenseData.value?.expiresAt) return false
+    return new Date(licenseData.value.expiresAt).getTime() <= Date.now()
+  })
+
+  /**
+   * Extract permanent HWID across Windows, macOS, or development fallback
+   */
+  async function resolveHwid(): Promise<string> {
+    if (hwid.value) return hwid.value
+
+    // Check Tauri environment
+    if (import.meta.client && (window as any).__TAURI_INTERNALS__) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core')
+        const detected = await invoke<string>('get_device_hwid')
+        if (detected && typeof detected === 'string' && detected.trim()) {
+          hwid.value = detected.trim().toUpperCase()
+          isTauriEnv.value = true
+          return hwid.value
+        }
+      } catch (err) {
+        console.warn('[License] Tauri get_device_hwid call failed, falling back:', err)
+      }
+    }
+
+    // Web / Dev mode fallback (persisted in localStorage)
+    if (import.meta.client) {
+      let storedDevId = localStorage.getItem(DEV_HWID_KEY)
+      if (!storedDevId) {
+        const array = new Uint8Array(6)
+        crypto.getRandomValues(array)
+        const hex = Array.from(array, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()
+        storedDevId = `DEV-${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}`
+        localStorage.setItem(DEV_HWID_KEY, storedDevId)
+      }
+      hwid.value = storedDevId
+      return hwid.value
+    }
+
+    return 'DEV-UNKNOWN-HWID'
+  }
+
+  /**
+   * Initializes license state on application boot
+   */
+  async function initLicense() {
+    isChecking.value = true
+    errorMessage.value = ''
+
+    try {
+      await resolveHwid()
+
+      if (!import.meta.client) return
+
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (!raw) {
+        isLicensed.value = false
+        return
+      }
+
+      const parsed: LicenseSessionData = JSON.parse(raw)
+      if (!parsed?.token || !parsed?.key) {
+        localStorage.removeItem(STORAGE_KEY)
+        isLicensed.value = false
+        return
+      }
+
+      // Check client-side expiration
+      if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
+        isLicensed.value = false
+        errorMessage.value = 'Your license key has expired. Please enter a renewed key.'
+        return
+      }
+
+      // Check device binding
+      if (parsed.hwid && hwid.value && parsed.hwid.toUpperCase() !== hwid.value.toUpperCase()) {
+        isLicensed.value = false
+        errorMessage.value = 'License is bound to another hardware profile.'
+        return
+      }
+
+      licenseData.value = parsed
+      isLicensed.value = true
+
+      // Trigger silent background verification if more than 2 hours since last check
+      const twoHoursMs = 2 * 60 * 60 * 1000
+      if (Date.now() - (parsed.lastVerifiedAt || 0) > twoHoursMs) {
+        verifyLicense().catch(() => {
+          // Ignore network errors during silent background check
+        })
+      }
+    } catch {
+      isLicensed.value = false
+    } finally {
+      isChecking.value = false
+    }
+  }
+
+  /**
+   * Activates a license key with the server
+   */
+  async function activateLicense(key: string, customServerUrl?: string): Promise<{ success: boolean; message: string }> {
+    const cleanKey = key.trim().toUpperCase()
+    if (!cleanKey) {
+      errorMessage.value = 'Please enter a valid license key.'
+      return { success: false, message: errorMessage.value }
+    }
+
+    isActivating.value = true
+    errorMessage.value = ''
+
+    try {
+      const activeHwid = await resolveHwid()
+      const serverBase = (customServerUrl || getLicenseServerUrl()).replace(/\/+$/, '')
+
+      if (customServerUrl && import.meta.client) {
+        localStorage.setItem('cookie_validator_server_url', customServerUrl.trim())
+      }
+
+      // If server URL is configured, activate with remote Vercel API
+      if (serverBase) {
+        const res = await $fetch<{
+          success: boolean
+          token: string
+          clientName: string
+          plan: string
+          expiresAt: string | null
+          message?: string
+        }>(`${serverBase}/api/license/activate`, {
+          method: 'POST',
+          body: {
+            key: cleanKey,
+            hwid: activeHwid,
+            deviceName: typeof navigator !== 'undefined' ? navigator.userAgent : 'DesktopApp',
+          },
+        })
+
+        if (res.success && res.token) {
+          const session: LicenseSessionData = {
+            key: cleanKey,
+            clientName: res.clientName || 'Client',
+            plan: res.plan || '30d',
+            hwid: activeHwid,
+            token: res.token,
+            expiresAt: res.expiresAt,
+            lastVerifiedAt: Date.now(),
+          }
+
+          if (import.meta.client) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+          }
+
+          licenseData.value = session
+          isLicensed.value = true
+          return { success: true, message: res.message || 'License activated successfully!' }
+        }
+      } else {
+        // Local offline / demo key support when server URL is not configured
+        if (cleanKey.startsWith('CK-PRO-') || cleanKey.startsWith('CK-VIP-') || cleanKey.length >= 10) {
+          const session: LicenseSessionData = {
+            key: cleanKey,
+            clientName: 'Local Authorized User',
+            plan: '30d',
+            hwid: activeHwid,
+            token: `LOCAL-${Date.now()}`,
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            lastVerifiedAt: Date.now(),
+          }
+
+          if (import.meta.client) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+          }
+
+          licenseData.value = session
+          isLicensed.value = true
+          return { success: true, message: 'License activated in local mode.' }
+        } else {
+          throw new Error('Invalid license format. Expected format: CK-PRO-XXXX-XXXX-XXXX')
+        }
+      }
+
+      throw new Error('Activation failed. Please check your license key.')
+    } catch (err: any) {
+      const msg = err?.data?.statusMessage || err?.statusMessage || err?.message || 'Failed to activate license.'
+      errorMessage.value = msg
+      return { success: false, message: msg }
+    } finally {
+      isActivating.value = false
+    }
+  }
+
+  /**
+   * Silent background verification check
+   */
+  async function verifyLicense(): Promise<boolean> {
+    if (!licenseData.value?.key || !licenseData.value?.token) return false
+    const serverBase = getLicenseServerUrl()
+    if (!serverBase) return true // In local mode, bypass remote verify
+
+    try {
+      const activeHwid = await resolveHwid()
+      const res = await $fetch<{ valid: boolean; clientName?: string; expiresAt?: string | null }>(
+        `${serverBase}/api/license/verify`,
+        {
+          method: 'POST',
+          body: {
+            key: licenseData.value.key,
+            hwid: activeHwid,
+          },
+        }
+      )
+
+      if (res.valid) {
+        licenseData.value.lastVerifiedAt = Date.now()
+        if (res.expiresAt !== undefined) {
+          licenseData.value.expiresAt = res.expiresAt
+        }
+        if (import.meta.client) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(licenseData.value))
+        }
+        return true
+      }
+
+      throw new Error('License is no longer valid.')
+    } catch (err: any) {
+      if (err?.statusCode === 403 || err?.statusCode === 404) {
+        // Explicit revocation by admin -> lock app immediately
+        isLicensed.value = false
+        errorMessage.value = err?.data?.statusMessage || 'License has been revoked or expired.'
+        if (import.meta.client) {
+          localStorage.removeItem(STORAGE_KEY)
+        }
+        return false
+      }
+      // If network unreachable, retain grace period
+      return true
+    }
+  }
+
+  function clearLicense() {
+    isLicensed.value = false
+    licenseData.value = null
+    if (import.meta.client) {
+      localStorage.removeItem(STORAGE_KEY)
+    }
+  }
+
+  return {
+    isLicensed,
+    isChecking,
+    isActivating,
+    hwid,
+    licenseData,
+    errorMessage,
+    daysRemaining,
+    isExpired,
+    isTauriEnv,
+    getLicenseServerUrl,
+    initLicense,
+    activateLicense,
+    verifyLicense,
+    clearLicense,
+  }
+}

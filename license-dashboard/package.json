@@ -1,0 +1,25 @@
+{
+  "name": "cookie-validator-license-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "@neondatabase/serverless": "^0.10.4",
+    "@nuxt/fonts": "^0.14.0",
+    "@vueuse/nuxt": "^14.4.0",
+    "lucide-vue-next": "^0.475.0",
+    "nuxt": "^4.5.2",
+    "vue": "^3.5.41"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.2.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^6.0.3"
+  }
+}

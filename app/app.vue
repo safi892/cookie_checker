@@ -10,6 +10,7 @@ useHead({
 <template>
   <div>
     <NuxtRouteAnnouncer />
+    <LicenseGateModal />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

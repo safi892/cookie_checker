@@ -316,6 +316,58 @@ mod commands {
 
         Ok(FastScanResult { files, diagnostics })
     }
+
+    #[tauri::command]
+    pub fn get_device_hwid() -> Result<String, String> {
+        #[cfg(target_os = "windows")]
+        {
+            let output = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-Command", "(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Cryptography').MachineGuid"])
+                .output();
+
+            if let Ok(out) = output {
+                let guid = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if !guid.is_empty() {
+                    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                    use std::hash::{Hash, Hasher};
+                    guid.hash(&mut hasher);
+                    let h = hasher.finish();
+                    return Ok(format!("WIN-{:04X}-{:04X}-{:04X}", (h >> 32) & 0xFFFF, (h >> 16) & 0xFFFF, h & 0xFFFF));
+                }
+            }
+            Ok("WIN-GENERIC-DEVICE".to_string())
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let output = std::process::Command::new("ioreg")
+                .args(["-rd1", "-c", "IOPlatformExpertDevice"])
+                .output();
+
+            if let Ok(out) = output {
+                let text = String::from_utf8_lossy(&out.stdout);
+                for line in text.lines() {
+                    if line.contains("IOPlatformUUID") {
+                        let parts: Vec<&str> = line.split('"').collect();
+                        if parts.len() >= 4 {
+                            let uuid = parts[3].replace('-', "");
+                            let clean = if uuid.len() >= 12 { &uuid[..12] } else { &uuid };
+                            return Ok(format!("MAC-{}", clean.to_uppercase()));
+                        }
+                    }
+                }
+            }
+            Ok("MAC-GENERIC-DEVICE".to_string())
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        {
+            if let Ok(id) = std::fs::read_to_string("/etc/machine-id") {
+                let clean = id.trim();
+                let slice = if clean.len() >= 12 { &clean[..12] } else { clean };
+                return Ok(format!("LIN-{}", slice.to_uppercase()));
+            }
+            Ok("LIN-GENERIC-DEVICE".to_string())
+        }
+    }
 }
 
 pub struct AppServerState(pub std::sync::Mutex<Option<std::process::Child>>);
@@ -465,7 +517,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::fast_scan_folder,
-            commands::read_cookie_files
+            commands::read_cookie_files,
+            commands::get_device_hwid
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -538,5 +591,13 @@ mod tests {
         assert_eq!(res.files[0].text, "domain.com\tTRUE\t/\tFALSE\t0\tsess\tval");
 
         fs::remove_dir_all(root).expect("remove temp folder");
+    }
+
+    #[test]
+    fn test_get_device_hwid() {
+        use super::commands::get_device_hwid;
+        let hwid = get_device_hwid().expect("get device hwid");
+        assert!(!hwid.is_empty(), "HWID should not be empty");
+        assert!(hwid.starts_with("MAC-") || hwid.starts_with("WIN-") || hwid.starts_with("LIN-"));
     }
 }

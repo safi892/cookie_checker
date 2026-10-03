@@ -46,6 +46,7 @@ export default defineNuxtConfig({
       // Absolute origin of the deployed site, used for canonical/OG tags.
       // Override per environment with NUXT_PUBLIC_SITE_URL — see .env.example.
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+      licenseServerUrl: process.env.NUXT_PUBLIC_LICENSE_SERVER_URL || '',
     },
   },
 
