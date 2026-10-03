@@ -18,6 +18,14 @@ const {
   workingOnly: poolWorkingOnly,
 } = useProxyPool()
 
+const {
+  isLicensed,
+  licenseData,
+  displayToken,
+  remainingFormatted,
+  showLicenseModal,
+} = useLicense()
+
 const showProxyModal = ref(false)
 const showProxySettings = ref(false)
 const testingProxy = ref(false)
@@ -416,6 +424,41 @@ const threadOptions = [
         @close="showProxyModal = false"
       />
     </Teleport>
+
+    <!-- License & Token Option -->
+    <div class="border-t border-line p-3">
+      <div class="flex items-center justify-between px-2 pb-1.5">
+        <p class="text-[11px] font-bold tracking-[0.12em] text-muted uppercase">License &amp; Token</p>
+        <button
+          type="button"
+          class="text-[10px] font-bold text-green hover:underline cursor-pointer"
+          @click="showLicenseModal = true"
+        >
+          Manage
+        </button>
+      </div>
+      <div
+        class="rounded-panel border bg-panel p-2.5 transition-all cursor-pointer hover:border-green/50"
+        :class="isLicensed ? 'border-line' : 'border-gold/40 bg-gold/5'"
+        @click="showLicenseModal = true"
+      >
+        <div class="flex items-center justify-between">
+          <p class="text-[12px] font-bold text-forest flex items-center gap-1.5">
+            <IconKey :size="13" :class="isLicensed ? 'text-green' : 'text-gold'" />
+            <span class="font-mono text-[11px]">{{ isLicensed ? displayToken : 'Enter Token' }}</span>
+          </p>
+          <span
+            class="rounded-full px-1.5 py-0.2 text-[9px] font-extrabold uppercase"
+            :class="isLicensed ? 'bg-green/10 text-green border border-green/30' : 'bg-gold/15 text-gold border border-gold/30'"
+          >
+            {{ isLicensed ? (remainingFormatted || 'Active') : 'Inactive' }}
+          </span>
+        </div>
+        <p class="mt-1 text-[10px] text-muted truncate">
+          {{ isLicensed ? `${licenseData?.clientName || 'Client'} · Click to manage` : 'Click to enter license key' }}
+        </p>
+      </div>
+    </div>
 
     <!-- Local Processing Engine Info -->
     <div class="border-t border-line p-3">

@@ -13,6 +13,8 @@ const title = computed(() => {
   if (route.path.startsWith('/platforms')) return 'Platforms'
   return 'Upload'
 })
+
+const { isLicensed, displayToken, remainingFormatted, showLicenseModal } = useLicense()
 </script>
 
 <template>
@@ -44,11 +46,20 @@ const title = computed(() => {
 
     <p class="font-display text-[16px] font-bold tracking-[-0.01em] text-forest">{{ title }}</p>
 
-    <span
-      class="ml-auto hidden items-center gap-2 rounded-full border border-line-warm bg-panel px-3 py-1.5 text-[12px] font-semibold text-body sm:flex"
+    <!-- License Token Option & Status (Available on all platforms) -->
+    <button
+      type="button"
+      class="ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-all cursor-pointer shadow-xs"
+      :class="isLicensed ? 'border-green/40 bg-panel text-forest hover:bg-sand' : 'border-gold/40 bg-gold/10 text-gold hover:bg-gold/20'"
+      title="Click to view or change license token"
+      @click="showLicenseModal = true"
     >
-      <IconShieldCheck :size="13" class="text-green" aria-hidden="true" />
-      validation-first
-    </span>
+      <span class="size-2 rounded-full" :class="isLicensed ? 'bg-green' : 'bg-gold animate-pulse'" />
+      <span class="font-mono text-xs">{{ isLicensed ? displayToken : 'Enter Token' }}</span>
+      <span v-if="isLicensed && remainingFormatted" class="hidden text-[11px] text-muted sm:inline">
+        ({{ remainingFormatted }})
+      </span>
+      <IconKey :size="12" class="text-muted" />
+    </button>
   </header>
 </template>

@@ -20,6 +20,7 @@ const hwid = ref('')
 const licenseData = ref<LicenseSessionData | null>(null)
 const errorMessage = ref('')
 const isTauriEnv = ref(false)
+const showLicenseModal = ref(false)
 
 function getLicenseServerUrl(): string {
   if (import.meta.client) {
@@ -39,6 +40,31 @@ export function useLicense() {
     const diff = exp - Date.now()
     if (diff <= 0) return 0
     return Math.ceil(diff / (1000 * 60 * 60 * 24))
+  })
+
+  const remainingFormatted = computed(() => {
+    if (!licenseData.value) return ''
+    if (!licenseData.value.expiresAt) return 'Lifetime'
+    const exp = new Date(licenseData.value.expiresAt).getTime()
+    const diff = exp - Date.now()
+    if (diff <= 0) return 'Expired'
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+
+    if (days > 0) return `${days}d ${hours}h left`
+    if (hours > 0) return `${hours}h ${minutes}m left`
+    if (minutes > 0) return `${minutes}m left`
+    return '< 1m left'
+  })
+
+  const displayToken = computed(() => {
+    const k = licenseData.value?.key
+    if (!k) return 'No Token'
+    if (k.length > 12) {
+      return `${k.slice(0, 7)}•••${k.slice(-4)}`
+    }
+    return k
   })
 
   const isExpired = computed(() => {
@@ -293,10 +319,13 @@ export function useLicense() {
     isLicensed,
     isChecking,
     isActivating,
+    showLicenseModal,
     hwid,
     licenseData,
     errorMessage,
     daysRemaining,
+    remainingFormatted,
+    displayToken,
     isExpired,
     isTauriEnv,
     getLicenseServerUrl,
