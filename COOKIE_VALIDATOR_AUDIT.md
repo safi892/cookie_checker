@@ -218,3 +218,7 @@ flowchart TD
 | **UX** | **9.0 / 10** | Real-time NDJSON progress streaming, re-entrant double-click locks, and informative status tones. |
 | **Maintainability** | **9.4 / 10** | Strict TypeScript definitions, modular utility architecture, zero typecheck errors, and comprehensive automated regression tests. |
 | **Production Readiness** | **8.8 / 10** | Ready for desktop deployment; requires sidecar configuration for standalone production packaging without a separate Node server. |
+
+
+
+/Volumes/Data/cookie-extract/package-lock.json
