@@ -1,3 +1,5 @@
+pub mod security;
+
 use rayon::prelude::*;
 use serde::Serialize;
 use std::path::Path;
@@ -85,12 +87,8 @@ pub fn validate_safe_directory(path: &Path) -> Result<std::path::PathBuf, String
     Ok(canonical)
 }
 
-mod commands {
-    use super::*;
-
-    #[tauri::command]
-    pub fn fast_scan_folder(dir_path: String) -> Result<FastScanResult, String> {
-        let trimmed = dir_path.trim().trim_matches('"').trim_matches('\'').trim();
+pub fn scan_folder_internal(dir_path: &str) -> Result<FastScanResult, String> {
+    let trimmed = dir_path.trim().trim_matches('"').trim_matches('\'').trim();
         if trimmed.is_empty() {
             return Err("Folder path cannot be empty.".to_string());
         }
@@ -236,8 +234,7 @@ mod commands {
         Ok(FastScanResult { files, diagnostics })
     }
 
-    #[tauri::command]
-    pub fn read_cookie_files(file_paths: Vec<String>) -> Result<FastScanResult, String> {
+pub fn read_cookie_files_internal(file_paths: Vec<String>) -> Result<FastScanResult, String> {
         let mut files = Vec::new();
         let mut diagnostics = Vec::new();
         let mut total_bytes = 0;
@@ -315,6 +312,102 @@ mod commands {
         }
 
         Ok(FastScanResult { files, diagnostics })
+    }
+
+pub mod commands {
+    use super::*;
+
+    #[tauri::command]
+    pub fn fast_scan_folder(
+        dir_path: String,
+        license_state: tauri::State<'_, security::NativeLicenseState>,
+    ) -> Result<FastScanResult, String> {
+        let current_hwid = get_device_hwid()?;
+        security::assert_active_license(&license_state, &current_hwid)?;
+        scan_folder_internal(&dir_path)
+    }
+
+    #[tauri::command]
+    pub fn read_cookie_files(
+        file_paths: Vec<String>,
+        license_state: tauri::State<'_, security::NativeLicenseState>,
+    ) -> Result<FastScanResult, String> {
+        let current_hwid = get_device_hwid()?;
+        security::assert_active_license(&license_state, &current_hwid)?;
+        read_cookie_files_internal(file_paths)
+    }
+
+    #[tauri::command]
+    pub fn set_native_license(
+        key: String,
+        token: String,
+        license_state: tauri::State<'_, security::NativeLicenseState>,
+    ) -> Result<security::VerifiedNativeSession, String> {
+        let current_hwid = get_device_hwid()?;
+        let (verified_key, client, expires_at, plan) = security::parse_token_payload(&token, &current_hwid)?;
+
+        let now_epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+
+        let session = security::VerifiedNativeSession {
+            key: if !verified_key.is_empty() { verified_key } else { key },
+            hwid: current_hwid,
+            client_name: client,
+            plan,
+            expires_at,
+            token,
+            last_seen_epoch: now_epoch,
+        };
+
+        security::save_license_to_disk(&session)?;
+
+        if let Ok(mut lock) = license_state.0.write() {
+            *lock = Some(session.clone());
+        }
+
+        Ok(session)
+    }
+
+    #[tauri::command]
+    pub fn get_native_license_status(
+        license_state: tauri::State<'_, security::NativeLicenseState>,
+    ) -> Result<Option<security::VerifiedNativeSession>, String> {
+        let current_hwid = get_device_hwid()?;
+
+        if let Ok(lock) = license_state.0.read() {
+            if let Some(ref session) = *lock {
+                if security::assert_active_license(&license_state, &current_hwid).is_ok() {
+                    return Ok(Some(session.clone()));
+                }
+            }
+        }
+
+        if let Ok(Some(session)) = security::load_license_from_disk(&current_hwid) {
+            if let Ok(mut lock) = license_state.0.write() {
+                *lock = Some(session.clone());
+            }
+            if security::assert_active_license(&license_state, &current_hwid).is_ok() {
+                return Ok(Some(session));
+            }
+        }
+
+        Ok(None)
+    }
+
+    #[tauri::command]
+    pub fn clear_native_license(
+        license_state: tauri::State<'_, security::NativeLicenseState>,
+    ) -> Result<(), String> {
+        if let Ok(mut lock) = license_state.0.write() {
+            *lock = None;
+        }
+        let lic_file = security::get_license_file_path();
+        if lic_file.exists() {
+            let _ = std::fs::remove_file(lic_file);
+        }
+        Ok(())
     }
 
     #[tauri::command]
@@ -444,12 +537,24 @@ fn find_server_script(app_handle: &tauri::AppHandle) -> Option<std::path::PathBu
 pub fn run() {
     tauri::Builder::default()
         .manage(AppServerState(std::sync::Mutex::new(None)))
+        .manage(security::NativeLicenseState::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             use tauri::Manager;
             let handle = app.handle().clone();
+
+            // Load persisted encrypted license into native memory
+            let current_hwid = commands::get_device_hwid().unwrap_or_default();
+            if let Ok(Some(session)) = security::load_license_from_disk(&current_hwid) {
+                if let Some(state) = app.try_state::<security::NativeLicenseState>() {
+                    if let Ok(mut lock) = state.0.write() {
+                        *lock = Some(session);
+                    }
+                }
+            }
+
             std::thread::spawn(move || {
                 if is_server_alive(3000) {
                     println!("[Server] Backend server is already running on port 3000.");
@@ -518,7 +623,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::fast_scan_folder,
             commands::read_cookie_files,
-            commands::get_device_hwid
+            commands::get_device_hwid,
+            commands::set_native_license,
+            commands::get_native_license_status,
+            commands::clear_native_license
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -526,8 +634,10 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::commands::fast_scan_folder;
+    use super::scan_folder_internal;
+    use super::read_cookie_files_internal;
     use super::validate_safe_directory;
+    use super::security;
     use std::fs;
     use std::path::Path;
 
@@ -539,7 +649,7 @@ mod tests {
         fs::write(root.join("valid.txt"), "example.com\tFALSE\t/\tFALSE\t0\tsid\tdemo").expect("write valid file");
         fs::write(root.join("invalid.txt"), [0xff, 0xfe]).expect("write invalid file");
 
-        let result = fast_scan_folder(root.to_string_lossy().to_string()).expect("scan folder");
+        let result = scan_folder_internal(&root.to_string_lossy()).expect("scan folder");
 
         assert_eq!(result.files.len(), 1);
         assert_eq!(result.diagnostics.len(), 1);
@@ -568,7 +678,7 @@ mod tests {
         let file = fs::File::create(&large_path).expect("create file");
         file.set_len(11 * 1024 * 1024).expect("set file length to 11MB");
 
-        let result = fast_scan_folder(root.to_string_lossy().to_string()).expect("scan folder");
+        let result = scan_folder_internal(&root.to_string_lossy()).expect("scan folder");
         assert_eq!(result.files.len(), 0);
         assert!(result.diagnostics.iter().any(|d| d.code == "FILE_TOO_LARGE"));
 
@@ -577,7 +687,6 @@ mod tests {
 
     #[test]
     fn test_read_cookie_files() {
-        use super::commands::read_cookie_files;
         let root = std::env::temp_dir().join(format!("cookie-read-files-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("create temp folder");
@@ -585,7 +694,7 @@ mod tests {
         let file1 = root.join("file1.txt");
         fs::write(&file1, "domain.com\tTRUE\t/\tFALSE\t0\tsess\tval").expect("write file1");
 
-        let res = read_cookie_files(vec![file1.to_string_lossy().to_string()]).expect("read cookie files");
+        let res = read_cookie_files_internal(vec![file1.to_string_lossy().to_string()]).expect("read cookie files");
         assert_eq!(res.files.len(), 1);
         assert_eq!(res.files[0].name, "file1.txt");
         assert_eq!(res.files[0].text, "domain.com\tTRUE\t/\tFALSE\t0\tsess\tval");
@@ -599,5 +708,67 @@ mod tests {
         let hwid = get_device_hwid().expect("get device hwid");
         assert!(!hwid.is_empty(), "HWID should not be empty");
         assert!(hwid.starts_with("MAC-") || hwid.starts_with("WIN-") || hwid.starts_with("LIN-"));
+    }
+
+    #[test]
+    fn test_native_license_guard_enforcement() {
+        let state = security::NativeLicenseState::default();
+        let hwid = "MAC-112233445566";
+
+        // 1. Unlicensed state is strictly rejected
+        let res_unlicensed = security::assert_active_license(&state, hwid);
+        assert!(res_unlicensed.is_err());
+        assert!(res_unlicensed.unwrap_err().contains("HARDWARE_LICENSE_REQUIRED"));
+
+        // 2. Mismatched HWID is strictly rejected
+        {
+            let mut lock = state.0.write().unwrap();
+            *lock = Some(security::VerifiedNativeSession {
+                key: "CK-PRO-TEST-KEY-1234".to_string(),
+                hwid: "WIN-998877665544".to_string(),
+                client_name: "Attacker".to_string(),
+                plan: "30d".to_string(),
+                expires_at: Some("2099-01-01T00:00:00Z".to_string()),
+                token: "token.sig".to_string(),
+                last_seen_epoch: 1700000000,
+            });
+        }
+        let res_mismatch = security::assert_active_license(&state, hwid);
+        assert!(res_mismatch.is_err());
+        assert!(res_mismatch.unwrap_err().contains("HARDWARE_MISMATCH"));
+
+        // 3. Valid matching HWID and non-expired session is allowed
+        {
+            let mut lock = state.0.write().unwrap();
+            *lock = Some(security::VerifiedNativeSession {
+                key: "CK-PRO-TEST-KEY-1234".to_string(),
+                hwid: hwid.to_string(),
+                client_name: "Authorized User".to_string(),
+                plan: "30d".to_string(),
+                expires_at: Some("2099-01-01T00:00:00Z".to_string()),
+                token: "token.sig".to_string(),
+                last_seen_epoch: 1700000000,
+            });
+        }
+        let res_valid = security::assert_active_license(&state, hwid);
+        assert!(res_valid.is_ok());
+        assert_eq!(res_valid.unwrap().client_name, "Authorized User");
+
+        // 4. Expired session is strictly rejected
+        {
+            let mut lock = state.0.write().unwrap();
+            *lock = Some(security::VerifiedNativeSession {
+                key: "CK-PRO-TEST-KEY-1234".to_string(),
+                hwid: hwid.to_string(),
+                client_name: "Expired User".to_string(),
+                plan: "1h".to_string(),
+                expires_at: Some("2020-01-01T00:00:00Z".to_string()),
+                token: "token.sig".to_string(),
+                last_seen_epoch: 1700000000,
+            });
+        }
+        let res_expired = security::assert_active_license(&state, hwid);
+        assert!(res_expired.is_err());
+        assert!(res_expired.unwrap_err().contains("LICENSE_EXPIRED"));
     }
 }

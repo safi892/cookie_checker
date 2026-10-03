@@ -126,6 +126,31 @@ export function useLicense() {
 
       if (!import.meta.client) return
 
+      // First check native hardware-locked Rust encrypted storage
+      if ((window as any).__TAURI_INTERNALS__) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core')
+          const nativeSession = await invoke<any>('get_native_license_status')
+          if (nativeSession && nativeSession.key) {
+            const session: LicenseSessionData = {
+              key: nativeSession.key,
+              clientName: nativeSession.client_name || 'Client',
+              plan: nativeSession.plan || '30d',
+              hwid: nativeSession.hwid,
+              token: nativeSession.token,
+              expiresAt: nativeSession.expires_at,
+              lastVerifiedAt: Date.now(),
+            }
+            licenseData.value = session
+            isLicensed.value = true
+            isChecking.value = false
+            return
+          }
+        } catch (err) {
+          console.warn('[License] Native status check fallback:', err)
+        }
+      }
+
       const raw = localStorage.getItem(STORAGE_KEY)
       if (!raw) {
         isLicensed.value = false
@@ -232,6 +257,19 @@ export function useLicense() {
 
         if (import.meta.client) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+
+          // Encrypt and persist session in native Rust enclave
+          if ((window as any).__TAURI_INTERNALS__) {
+            try {
+              const { invoke } = await import('@tauri-apps/api/core')
+              await invoke('set_native_license', {
+                key: cleanKey,
+                token: res.token,
+              })
+            } catch (err) {
+              console.warn('[License] Native license encryption:', err)
+            }
+          }
         }
 
         licenseData.value = session
@@ -302,6 +340,11 @@ export function useLicense() {
     licenseData.value = null
     if (import.meta.client) {
       localStorage.removeItem(STORAGE_KEY)
+      if ((window as any).__TAURI_INTERNALS__) {
+        import('@tauri-apps/api/core')
+          .then(({ invoke }) => invoke('clear_native_license'))
+          .catch(() => {})
+      }
     }
   }
 
