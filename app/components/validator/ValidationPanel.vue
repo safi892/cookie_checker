@@ -26,6 +26,9 @@ const {
   validCount,
   discoveredTotal,
   validBundles,
+  runStartedAt,
+  runFinishedAt,
+  runDurationMs,
   concurrency,
   error,
   diagnostics,
@@ -34,6 +37,87 @@ const {
   cancel,
   resume,
 } = useCookieValidation()
+
+// Live elapsed run timer
+const now = ref(Date.now())
+let timerInterval: ReturnType<typeof setInterval> | null = null
+
+watch(running, (isRunning) => {
+  if (isRunning) {
+    now.value = Date.now()
+    if (!timerInterval) {
+      timerInterval = setInterval(() => {
+        now.value = Date.now()
+      }, 250)
+    }
+  } else {
+    if (timerInterval) {
+      clearInterval(timerInterval)
+      timerInterval = null
+    }
+  }
+}, { immediate: true })
+
+onUnmounted(() => {
+  if (timerInterval) {
+    clearInterval(timerInterval)
+    timerInterval = null
+  }
+})
+
+function formatDuration(ms: number): string {
+  if (!ms || ms <= 0) return '0s'
+  if (ms < 1000) return `${ms}ms`
+  const totalSec = Math.floor(ms / 1000)
+  if (totalSec < 60) {
+    return `${(ms / 1000).toFixed(1)}s`
+  }
+  const mins = Math.floor(totalSec / 60)
+  const secs = totalSec % 60
+  if (mins < 60) {
+    return `${mins}m ${secs}s`
+  }
+  const hours = Math.floor(mins / 60)
+  const remMins = mins % 60
+  return `${hours}h ${remMins}m ${secs}s`
+}
+
+const elapsedMs = computed(() => {
+  if (running.value && runStartedAt.value) {
+    return Math.max(0, now.value - runStartedAt.value)
+  }
+  return runDurationMs.value
+})
+
+const formattedDuration = computed(() => formatDuration(elapsedMs.value))
+
+const validationSpeed = computed(() => {
+  const sec = elapsedMs.value / 1000
+  if (sec <= 0 || doneCount.value === 0) return '0.0'
+  return (doneCount.value / sec).toFixed(1)
+})
+
+const estimatedRemaining = computed(() => {
+  if (!running.value || doneCount.value === 0 || total.value <= doneCount.value) return null
+  const sec = elapsedMs.value / 1000
+  const rate = doneCount.value / sec
+  if (rate <= 0) return null
+  const remainingCount = total.value - doneCount.value
+  const remSec = Math.round(remainingCount / rate)
+  return formatDuration(remSec * 1000)
+})
+
+const startedTimeFormatted = computed(() => {
+  if (!runStartedAt.value) return null
+  const d = new Date(runStartedAt.value)
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+})
+
+const finishedTimeFormatted = computed(() => {
+  if (!runFinishedAt.value) return null
+  const d = new Date(runFinishedAt.value)
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+})
 
 // Don't re-validate the same imported batch twice (onMounted + watch both fire).
 let lastRunAt = 0
@@ -76,6 +160,8 @@ interface Row {
   platform?: string
   metadata?: Record<string, unknown>
   persisted?: boolean
+  durationMs?: number | null
+  httpStatus?: number | null
 }
 
 /**
@@ -95,6 +181,8 @@ const successfulRows = computed<Row[]>(() => {
     platform: x.platform,
     metadata: x.metadata,
     persisted: x.persisted,
+    durationMs: x.durationMs,
+    httpStatus: x.httpStatus,
   }))
 })
 
@@ -123,15 +211,6 @@ const platformOptions = computed(() => {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 })
 
-const filteredSuccessRows = computed<Row[]>(() => {
-  if (selectedPlatform.value === 'all') return successfulRows.value
-  const target = selectedPlatform.value.toLowerCase()
-  return successfulRows.value.filter((row) => {
-    const p = ((row.platform && row.platform !== 'generic') ? row.platform : row.site.split('.')[0] || '').toLowerCase()
-    return p === target || row.site.toLowerCase().includes(target)
-  })
-})
-
 const filteredVisibleRows = computed<Row[]>(() => {
   if (selectedPlatform.value === 'all') return visibleRows.value
   const target = selectedPlatform.value.toLowerCase()
@@ -139,25 +218,6 @@ const filteredVisibleRows = computed<Row[]>(() => {
     const p = ((row.platform && row.platform !== 'generic') ? row.platform : row.site.split('.')[0] || '').toLowerCase()
     return p === target || row.site.toLowerCase().includes(target)
   })
-})
-
-// Pagination for successful accounts table to prevent DOM freeze
-const successPage = ref(1)
-const successPageSize = ref(25)
-const totalSuccessPages = computed(() => Math.max(1, Math.ceil(filteredSuccessRows.value.length / successPageSize.value)))
-const pagedSuccessRows = computed(() => {
-  const start = (successPage.value - 1) * successPageSize.value
-  return filteredSuccessRows.value.slice(start, start + successPageSize.value)
-})
-
-watch(selectedPlatform, () => {
-  successPage.value = 1
-})
-
-// Reset success page if data is cleared
-watch(() => successfulRows.value.length, (len) => {
-  if (len === 0) successPage.value = 1
-  else if (successPage.value > totalSuccessPages.value) successPage.value = totalSuccessPages.value
 })
 
 // View mode: 'success' (table of validated accounts) vs 'stream' (live in-flight testing queue)
@@ -214,6 +274,7 @@ function getAccountBadges(m?: Record<string, unknown>): { label: string; value: 
   const list: { label: string; value: string }[] = []
   const candidates: [string, string][] = [
     ['plan', 'Plan'],
+    ['karma', 'Karma'],
     ['subscription', 'Tier'],
     ['product', 'Product'],
     ['country', 'Country'],
@@ -239,6 +300,15 @@ function getAccountBadges(m?: Record<string, unknown>): { label: string; value: 
     ['nitro', 'Nitro'],
     ['prime', 'Prime'],
     ['level', 'Level'],
+    ['gold', 'Gold'],
+    ['premium', 'Premium'],
+    ['payments', 'Payments'],
+    ['paymentCount', 'Payments'],
+    ['payouts', 'Payouts'],
+    ['coupons', 'Coupons'],
+    ['patronCount', 'Patrons'],
+    ['isCreator', 'Creator'],
+    ['reputation', 'Reputation'],
     ['partner', 'Partner'],
     ['affiliate', 'Affiliate'],
     ['projects', 'Projects'],
@@ -248,6 +318,7 @@ function getAccountBadges(m?: Record<string, unknown>): { label: string; value: 
   ]
   for (const [k, label] of candidates) {
     if (m[k] !== undefined && m[k] !== null && m[k] !== '') {
+      if (typeof m[k] === 'boolean' && !m[k]) continue
       list.push({ label, value: formatBadgeValue(m[k]) })
     }
   }
@@ -326,6 +397,221 @@ function loadDemo(kind: 'valid' | 'rejected') {
   ].join('\n')
   addFiles([new File([content], `demo-${kind}.txt`, { type: 'text/plain' })])
 }
+
+type SuccessSortKey = 'none' | 'plan' | 'karma' | 'platform' | 'account' | 'cookies'
+const successSortKey = ref<SuccessSortKey>('plan')
+const successSortDir = ref<'asc' | 'desc'>('desc')
+const selectedPlanFilter = ref<'all' | 'paid' | 'free'>('all')
+
+const sortSelection = computed<string>({
+  get() {
+    if (successSortKey.value === 'karma') {
+      return successSortDir.value === 'asc' ? 'karma-asc' : 'karma-desc'
+    }
+    if (successSortKey.value === 'plan') {
+      return successSortDir.value === 'asc' ? 'plan-asc' : 'plan-desc'
+    }
+    if (successSortKey.value === 'cookies') {
+      return successSortDir.value === 'asc' ? 'cookies-asc' : 'cookies-desc'
+    }
+    return successSortKey.value
+  },
+  set(val: string) {
+    if (val === 'karma-desc') {
+      successSortKey.value = 'karma'
+      successSortDir.value = 'desc'
+    } else if (val === 'karma-asc') {
+      successSortKey.value = 'karma'
+      successSortDir.value = 'asc'
+    } else if (val === 'plan-desc') {
+      successSortKey.value = 'plan'
+      successSortDir.value = 'desc'
+    } else if (val === 'plan-asc') {
+      successSortKey.value = 'plan'
+      successSortDir.value = 'asc'
+    } else if (val === 'cookies') {
+      successSortKey.value = 'cookies'
+      successSortDir.value = 'desc'
+    } else {
+      successSortKey.value = val as SuccessSortKey
+      successSortDir.value = 'desc'
+    }
+    successPage.value = 1
+  },
+})
+
+function extractRowPlan(row: Row): string {
+  const m = row.metadata
+  if (!m) return ''
+  if (m.plan != null && String(m.plan).trim()) return String(m.plan).trim()
+  if (m.tier != null && String(m.tier).trim()) return String(m.tier).trim()
+  if (m.subscription != null && String(m.subscription).trim()) return String(m.subscription).trim()
+  if (m.product != null && String(m.product).trim()) return String(m.product).trim()
+  if (m.nitro) return String(m.nitro).trim()
+  if (m.isPro) return 'Pro'
+  if (m.superhost) return 'Superhost'
+  if (m.isHost) return 'Host'
+  const badges = getAccountBadges(m)
+  const planBadge = badges.find((b) => b.label.toLowerCase() === 'plan' || b.label.toLowerCase() === 'tier')
+  if (planBadge) return planBadge.value
+  return ''
+}
+
+function getPlanRank(planRaw: string): number {
+  const p = planRaw.toLowerCase().trim()
+  if (!p) return 0
+  if (p.includes('enterprise') || p.includes('business') || p.includes('org')) return 60
+  if (p.includes('team')) return 55
+  if (p.includes('plus') || p.includes('pro+') || p.includes('ultra')) return 50
+  if (p.includes('pro') || p.includes('premium')) return 45
+  if (p.includes('personal pro')) return 45
+  if (p.includes('nitro') || p.includes('superhost') || p.includes('host')) return 40
+  if (p.includes('standard') || p.includes('paid')) return 30
+  if (p.includes('free') || p.includes('basic') || p === 'no nitro') return 10
+  return 25
+}
+
+function isPaidPlan(planRaw: string): boolean {
+  return getPlanRank(planRaw) >= 25
+}
+
+function isBadgePaidPlan(label: string, value: string): boolean {
+  if (label.toLowerCase() !== 'plan' && label.toLowerCase() !== 'tier') return false
+  return isPaidPlan(value)
+}
+
+const paidCount = computed(() => {
+  return successfulRows.value.filter((r) => isPaidPlan(extractRowPlan(r))).length
+})
+
+const freeCount = computed(() => {
+  return successfulRows.value.filter((r) => !isPaidPlan(extractRowPlan(r))).length
+})
+
+function toggleSort(key: SuccessSortKey) {
+  if (successSortKey.value === key) {
+    if (successSortDir.value === 'desc') {
+      successSortDir.value = 'asc'
+    } else {
+      successSortKey.value = 'none'
+      successSortDir.value = 'desc'
+    }
+  } else {
+    successSortKey.value = key
+    successSortDir.value = 'desc'
+  }
+  successPage.value = 1
+}
+
+function togglePlanOrKarmaSort() {
+  if (selectedPlatform.value.toLowerCase() === 'reddit' || successSortKey.value === 'karma') {
+    toggleSort('karma')
+  } else {
+    toggleSort('plan')
+  }
+}
+
+const filteredSuccessRows = computed<Row[]>(() => {
+  let list = successfulRows.value
+
+  // 1. Platform filter
+  if (selectedPlatform.value !== 'all') {
+    const target = selectedPlatform.value.toLowerCase()
+    list = list.filter((row) => {
+      const p = ((row.platform && row.platform !== 'generic') ? row.platform : row.site.split('.')[0] || '').toLowerCase()
+      return p === target || row.site.toLowerCase().includes(target)
+    })
+  }
+
+  // 2. Plan filter (all / paid / free)
+  if (selectedPlanFilter.value === 'paid') {
+    list = list.filter((row) => isPaidPlan(extractRowPlan(row)))
+  } else if (selectedPlanFilter.value === 'free') {
+    list = list.filter((row) => !isPaidPlan(extractRowPlan(row)))
+  }
+
+  // 3. Sorting
+  if (successSortKey.value === 'none') {
+    return list
+  }
+
+  const dir = successSortDir.value === 'desc' ? 1 : -1
+
+  return [...list].sort((a, b) => {
+    if (successSortKey.value === 'karma') {
+      const karmaA = Number(a.metadata?.karma) || 0
+      const karmaB = Number(b.metadata?.karma) || 0
+      if (karmaA !== karmaB) {
+        return (karmaB - karmaA) * dir
+      }
+      const idA = (getAccountIdentity(a.metadata)?.name || a.site).toLowerCase()
+      const idB = (getAccountIdentity(b.metadata)?.name || b.site).toLowerCase()
+      return idA.localeCompare(idB)
+    }
+
+    if (successSortKey.value === 'plan') {
+      const planA = extractRowPlan(a)
+      const planB = extractRowPlan(b)
+      const rankA = getPlanRank(planA)
+      const rankB = getPlanRank(planB)
+
+      if (rankA !== rankB) {
+        return (rankB - rankA) * dir
+      }
+      const cmp = planA.localeCompare(planB)
+      if (cmp !== 0) return cmp * dir
+
+      const idA = getAccountIdentity(a.metadata)?.name || a.site
+      const idB = getAccountIdentity(b.metadata)?.name || b.site
+      return idA.localeCompare(idB)
+    }
+
+    if (successSortKey.value === 'platform') {
+      const pA = (a.platform || a.site).toLowerCase()
+      const pB = (b.platform || b.site).toLowerCase()
+      return (pA < pB ? -1 : pA > pB ? 1 : 0) * dir
+    }
+
+    if (successSortKey.value === 'account') {
+      const idA = (getAccountIdentity(a.metadata)?.name || a.site).toLowerCase()
+      const idB = (getAccountIdentity(b.metadata)?.name || b.site).toLowerCase()
+      return (idA < idB ? -1 : idA > idB ? 1 : 0) * dir
+    }
+
+    if (successSortKey.value === 'cookies') {
+      return (b.cookieCount - a.cookieCount) * dir
+    }
+
+    return 0
+  })
+})
+
+// Pagination for successful accounts table to prevent DOM freeze
+const successPage = ref(1)
+const successPageSize = ref(25)
+const totalSuccessPages = computed(() => Math.max(1, Math.ceil(filteredSuccessRows.value.length / successPageSize.value)))
+const pagedSuccessRows = computed(() => {
+  const start = (successPage.value - 1) * successPageSize.value
+  return filteredSuccessRows.value.slice(start, start + successPageSize.value)
+})
+
+watch(selectedPlatform, (newP) => {
+  if (newP.toLowerCase() === 'reddit') {
+    successSortKey.value = 'karma'
+    successSortDir.value = 'desc'
+  }
+  successPage.value = 1
+})
+
+watch([selectedPlanFilter, successSortKey, successSortDir], () => {
+  successPage.value = 1
+})
+
+// Reset success page if data is cleared
+watch(() => successfulRows.value.length, (len) => {
+  if (len === 0) successPage.value = 1
+  else if (successPage.value > totalSuccessPages.value) successPage.value = totalSuccessPages.value
+})
 </script>
 
 <template>
@@ -486,9 +772,22 @@ function loadDemo(kind: 'valid' | 'rejected') {
           <IconCheckCircle2 v-else :size="16" class="text-ok shrink-0" aria-hidden="true" />
           <span class="truncate">{{ running ? (currentStep || 'Validating cookie sessions across threads...') : 'Validation complete' }}</span>
         </span>
-        <span class="font-mono text-[13px] text-green font-bold shrink-0">
-          {{ total ? Math.round((doneCount / total) * 100) : 0 }}% completed
-        </span>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Live Time Run Badge -->
+          <span
+            v-if="elapsedMs > 0"
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold font-mono"
+            :class="running ? 'bg-green/15 text-forest border border-green/30' : 'bg-forest text-cream'"
+            :title="running ? `Validation has been running for ${formattedDuration}` : `Validation finished in ${formattedDuration}`"
+          >
+            <IconClock :size="12" :class="running ? 'animate-spin' : ''" />
+            <span>{{ running ? 'Running: ' : 'Duration: ' }}{{ formattedDuration }}</span>
+          </span>
+
+          <span class="font-mono text-[13px] text-green font-bold shrink-0">
+            {{ total ? Math.round((doneCount / total) * 100) : 0 }}% completed
+          </span>
+        </div>
       </div>
       <div class="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-line/80 relative">
         <div
@@ -497,12 +796,24 @@ function loadDemo(kind: 'valid' | 'rejected') {
           :style="{ width: `${total ? Math.max(2, Math.min(100, Math.round((doneCount / total) * 100))) : 0}%` }"
         />
       </div>
-      <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-        <span>Tested: <strong class="text-forest">{{ doneCount }}</strong> of <strong class="text-forest">{{ total }}</strong> bundles</span>
-        <span v-if="validCount > 0" class="text-ok font-bold flex items-center gap-1">
-          <IconSparkles :size="12" /> {{ validCount }} authenticated sessions saved to SQLite
-        </span>
-        <span>Threads: <strong class="text-forest">{{ concurrency }} parallel workers</strong></span>
+      <!-- Detailed Run Statistics Grid -->
+      <div class="mt-2.5 pt-2 border-t border-line/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span>Tested: <strong class="text-forest">{{ doneCount }}</strong> of <strong class="text-forest">{{ total }}</strong></span>
+          <span v-if="validCount > 0" class="text-ok font-semibold">· <strong class="text-ok font-bold">{{ validCount }}</strong> valid</span>
+          <span v-if="doneCount > validCount" class="text-danger/90">· <strong class="font-bold text-danger">{{ doneCount - validCount }}</strong> failed</span>
+          <span v-if="running && validationSpeed !== '0.0'" class="text-forest font-mono">· ⚡ <strong>{{ validationSpeed }}</strong>/sec</span>
+          <span v-else-if="!running && elapsedMs > 0" class="text-forest font-mono">· ⚡ <strong>{{ validationSpeed }}</strong>/sec avg</span>
+          <span v-if="running && estimatedRemaining" class="text-muted">· ETA: ~<strong class="text-forest">{{ estimatedRemaining }}</strong></span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span v-if="startedTimeFormatted" class="text-[10px]">
+            Started <strong class="text-forest">{{ startedTimeFormatted }}</strong>
+            <template v-if="finishedTimeFormatted"> · Finished <strong class="text-forest">{{ finishedTimeFormatted }}</strong></template>
+          </span>
+          <span>Threads: <strong class="text-forest">{{ concurrency }} workers</strong></span>
+        </div>
       </div>
     </div>
 
@@ -596,6 +907,62 @@ function loadDemo(kind: 'valid' | 'rejected') {
             <IconChevronDown :size="12" />
           </div>
         </div>
+
+        <!-- Sort Control Dropdown -->
+        <div v-if="currentView === 'success'" class="relative inline-flex items-center">
+          <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-muted">
+            <IconSlidersHorizontal :size="13" class="text-green" />
+          </div>
+          <select
+            v-model="sortSelection"
+            class="h-[34px] rounded-field border border-line bg-panel pl-7 pr-8 text-[12px] font-bold text-forest hover:border-green focus:border-green focus:outline-none focus:ring-1 focus:ring-green transition-all cursor-pointer shadow-2xs appearance-none"
+            title="Sort accounts"
+          >
+            <option value="karma-desc">Sort: Karma (Highest first)</option>
+            <option value="karma-asc">Sort: Karma (Lowest first)</option>
+            <option value="plan-desc">Sort: Plan (Paid first)</option>
+            <option value="plan-asc">Sort: Plan (A-Z)</option>
+            <option value="platform">Sort: Platform</option>
+            <option value="account">Sort: Account / User</option>
+            <option value="cookies">Sort: Cookies Count</option>
+            <option value="none">Sort: Default Order</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted">
+            <IconChevronDown :size="12" />
+          </div>
+        </div>
+
+        <!-- Plan Quick Filter Chips (All / Paid / Free) -->
+        <div v-if="currentView === 'success' && successfulRows.length > 0" class="inline-flex items-center rounded-field border border-line bg-sand/40 p-0.5 text-[11px] font-bold">
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer"
+            :class="selectedPlanFilter === 'all' ? 'bg-forest text-cream shadow-2xs' : 'text-muted hover:text-forest'"
+            title="Show all verified accounts"
+            @click="selectedPlanFilter = 'all'; successPage = 1"
+          >
+            All ({{ successfulRows.length }})
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer flex items-center gap-1"
+            :class="selectedPlanFilter === 'paid' ? 'bg-forest text-cream shadow-2xs' : 'text-muted hover:text-forest'"
+            title="Filter to paid / premium accounts only"
+            @click="selectedPlanFilter = 'paid'; successPage = 1"
+          >
+            <span class="inline-block size-1.5 rounded-full bg-amber-400"></span>
+            <span>Paid ({{ paidCount }})</span>
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer"
+            :class="selectedPlanFilter === 'free' ? 'bg-forest text-cream shadow-2xs' : 'text-muted hover:text-forest'"
+            title="Filter to free accounts only"
+            @click="selectedPlanFilter = 'free'; successPage = 1"
+          >
+            Free ({{ freeCount }})
+          </button>
+        </div>
       </div>
 
       <!-- Live status hint -->
@@ -619,12 +986,94 @@ function loadDemo(kind: 'valid' | 'rejected') {
           <table class="w-full min-w-[850px] border-collapse text-left text-[13px]">
             <thead>
               <tr class="bg-sand/70 text-[11px] font-bold tracking-wide text-muted uppercase border-b border-line">
-                <th scope="col" class="px-3.5 py-2.5">Platform</th>
-                <th scope="col" class="px-3.5 py-2.5">Account / User</th>
-                <th scope="col" class="px-3.5 py-2.5">Key Details &amp; Plan</th>
+                <th
+                  scope="col"
+                  class="px-3.5 py-2.5 cursor-pointer hover:bg-sand hover:text-forest select-none transition-colors group"
+                  title="Click to sort by platform"
+                  @click="toggleSort('platform')"
+                >
+                  <div class="inline-flex items-center gap-1.5">
+                    <span :class="successSortKey === 'platform' ? 'text-forest font-black' : ''">Platform</span>
+                    <span
+                      class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
+                      :class="successSortKey === 'platform' ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                    >
+                      <IconArrowUp v-if="successSortKey === 'platform' && successSortDir === 'asc'" :size="10" />
+                      <IconArrowDown v-else-if="successSortKey === 'platform' && successSortDir === 'desc'" :size="10" />
+                      <IconArrowUpDown v-else :size="10" />
+                    </span>
+                  </div>
+                </th>
+                <th
+                  scope="col"
+                  class="px-3.5 py-2.5 cursor-pointer hover:bg-sand hover:text-forest select-none transition-colors group"
+                  title="Click to sort by account / user"
+                  @click="toggleSort('account')"
+                >
+                  <div class="inline-flex items-center gap-1.5">
+                    <span :class="successSortKey === 'account' ? 'text-forest font-black' : ''">Account / User</span>
+                    <span
+                      class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
+                      :class="successSortKey === 'account' ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                    >
+                      <IconArrowUp v-if="successSortKey === 'account' && successSortDir === 'asc'" :size="10" />
+                      <IconArrowDown v-else-if="successSortKey === 'account' && successSortDir === 'desc'" :size="10" />
+                      <IconArrowUpDown v-else :size="10" />
+                    </span>
+                  </div>
+                </th>
+                <th
+                  scope="col"
+                  class="px-3.5 py-2.5 cursor-pointer hover:bg-sand hover:text-forest select-none transition-colors group"
+                  :title="selectedPlatform === 'reddit' ? 'Click to sort by Karma (ascending / descending)' : 'Click to sort by Plan / Karma'"
+                  @click="togglePlanOrKarmaSort()"
+                >
+                  <div class="inline-flex items-center gap-1.5">
+                    <span :class="(successSortKey === 'plan' || successSortKey === 'karma') ? 'text-forest font-black' : ''">
+                      {{ selectedPlatform === 'reddit' ? 'Key Details & Karma' : 'Key Details & Plan' }}
+                    </span>
+                    <span
+                      class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
+                      :class="(successSortKey === 'plan' || successSortKey === 'karma') ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                    >
+                      <IconArrowUp v-if="(successSortKey === 'plan' || successSortKey === 'karma') && successSortDir === 'asc'" :size="10" />
+                      <IconArrowDown v-else-if="(successSortKey === 'plan' || successSortKey === 'karma') && successSortDir === 'desc'" :size="10" />
+                      <IconArrowUpDown v-else :size="10" />
+                    </span>
+                    <span
+                      v-if="successSortKey === 'karma'"
+                      class="rounded-full bg-orange-100 text-orange-950 border border-orange-300 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-700 px-1.5 py-0.2 text-[9px] font-extrabold normal-case"
+                    >
+                      {{ successSortDir === 'desc' ? 'Karma (High→Low)' : 'Karma (Low→High)' }}
+                    </span>
+                    <span
+                      v-else-if="successSortKey === 'plan'"
+                      class="rounded-full bg-ok-tile text-ok border border-ok/30 px-1.5 py-0.2 text-[9px] font-extrabold normal-case"
+                    >
+                      {{ successSortDir === 'desc' ? 'Paid first' : 'A-Z' }}
+                    </span>
+                  </div>
+                </th>
                 <th scope="col" class="px-3.5 py-2.5">Site / Domain</th>
                 <th scope="col" class="px-3.5 py-2.5">Source File</th>
-                <th scope="col" class="px-3.5 py-2.5">Cookies</th>
+                <th
+                  scope="col"
+                  class="px-3.5 py-2.5 cursor-pointer hover:bg-sand hover:text-forest select-none transition-colors group"
+                  title="Click to sort by cookies count"
+                  @click="toggleSort('cookies')"
+                >
+                  <div class="inline-flex items-center gap-1.5">
+                    <span :class="successSortKey === 'cookies' ? 'text-forest font-black' : ''">Cookies</span>
+                    <span
+                      class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
+                      :class="successSortKey === 'cookies' ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                    >
+                      <IconArrowUp v-if="successSortKey === 'cookies' && successSortDir === 'asc'" :size="10" />
+                      <IconArrowDown v-else-if="successSortKey === 'cookies' && successSortDir === 'desc'" :size="10" />
+                      <IconArrowUpDown v-else :size="10" />
+                    </span>
+                  </div>
+                </th>
                 <th scope="col" class="px-3.5 py-2.5">Status</th>
                 <th scope="col" class="px-3.5 py-2.5 text-right">Details</th>
               </tr>
@@ -668,10 +1117,23 @@ function loadDemo(kind: 'valid' | 'rejected') {
                       <span
                         v-for="b in getAccountBadges(row.metadata)"
                         :key="b.label"
-                        class="inline-flex items-center gap-1 rounded bg-cream border border-line px-1.5 py-0.5 text-[11px] text-forest font-medium"
+                        class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium"
+                        :class="b.label === 'Karma'
+                          ? 'bg-orange-100/90 text-orange-950 border border-orange-400 font-bold shadow-2xs dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-600'
+                          : isBadgePaidPlan(b.label, b.value)
+                            ? 'bg-amber-100/90 text-amber-950 border border-amber-400 font-bold shadow-2xs dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-600'
+                            : 'bg-cream border border-line text-forest'"
                       >
-                        <span class="text-muted text-[10px]">{{ b.label }}:</span>
+                        <span :class="b.label === 'Karma'
+                          ? 'text-orange-800 dark:text-orange-300 font-bold text-[10px]'
+                          : isBadgePaidPlan(b.label, b.value)
+                            ? 'text-amber-800 dark:text-amber-300 font-bold text-[10px]'
+                            : 'text-muted text-[10px]'">
+                          {{ b.label }}:
+                        </span>
                         <span class="font-semibold">{{ b.value }}</span>
+                        <span v-if="b.label === 'Karma'" class="inline-block size-1.5 rounded-full bg-orange-500 shrink-0"></span>
+                        <span v-else-if="isBadgePaidPlan(b.label, b.value)" class="inline-block size-1.5 rounded-full bg-amber-500 shrink-0"></span>
                       </span>
                     </div>
                     <span v-else class="text-[12px] text-muted">Confirmed valid</span>
@@ -692,7 +1154,16 @@ function loadDemo(kind: 'valid' | 'rejected') {
 
                   <!-- Cookies & Expiry -->
                   <td class="px-3.5 py-2.5 text-[12px] text-body">
-                    <span>{{ row.cookieCount }} cookies</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span>{{ row.cookieCount }} cookies</span>
+                      <span
+                        v-if="row.durationMs"
+                        class="rounded bg-sand px-1.5 py-0.2 text-[9px] font-mono font-bold text-forest border border-line"
+                        :title="`Tested in ${row.durationMs}ms`"
+                      >
+                        ⚡ {{ row.durationMs < 1000 ? `${row.durationMs}ms` : `${(row.durationMs / 1000).toFixed(1)}s` }}
+                      </span>
+                    </div>
                     <span v-if="row.earliestExpiry" class="block text-[10px] text-muted">
                       exp. {{ formatDate(row.earliestExpiry) }}
                     </span>
@@ -743,6 +1214,13 @@ function loadDemo(kind: 'valid' | 'rejected') {
                           Extracted Account Metadata &amp; Details
                         </p>
                         <span class="text-[11px] font-mono text-muted">Session ID: {{ row.id }}</span>
+                      </div>
+
+                      <div class="mb-2.5 flex flex-wrap items-center gap-2 rounded bg-sand/50 px-2.5 py-1 text-[11px] text-muted font-mono">
+                        <span v-if="row.durationMs"><strong class="text-forest">Validation Time:</strong> ⚡ {{ row.durationMs }}ms</span>
+                        <span v-if="row.httpStatus"><strong class="text-forest">HTTP:</strong> {{ row.httpStatus }}</span>
+                        <span v-if="row.sourceFile"><strong class="text-forest">Source:</strong> {{ row.sourceFile }}</span>
+                        <span><strong class="text-forest">Cookies:</strong> {{ row.cookieCount }}</span>
                       </div>
 
                       <div v-if="row.metadata && Object.keys(row.metadata).length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">

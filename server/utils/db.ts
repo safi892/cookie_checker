@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS validated_sessions (
   earliest_expiry TEXT NULL,
   metadata TEXT NULL,
   checked_at TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  duration_ms INTEGER NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_validated_sessions_site
@@ -90,6 +91,7 @@ export function getDb(): Database.Database {
   try { db.exec('ALTER TABLE validated_sessions ADD COLUMN raw_cookies_netscape TEXT NULL') } catch {}
   // Folder-based grouping for Validation History
   try { db.exec('ALTER TABLE validated_sessions ADD COLUMN folder_name TEXT NULL') } catch {}
+  try { db.exec('ALTER TABLE validated_sessions ADD COLUMN duration_ms INTEGER NULL') } catch {}
   try {
     db.exec(`
       UPDATE validated_sessions

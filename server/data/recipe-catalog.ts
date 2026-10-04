@@ -532,7 +532,7 @@ export const RECIPE_CATALOG: RecipeDefinition[] = [
   },
   {
     name: 'TradingView',
-    category: 'finance',
+    category: 'commerce',
     hostname: 'tradingview.com',
     aliases: ['www.tradingview.com'],
     validationUrl: 'https://www.tradingview.com/',

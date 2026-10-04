@@ -20,6 +20,8 @@ export const DEFAULT_PLATFORM_DOMAINS: string[] = [
   'kick.com', 'booking.com', 'cursor.com', 'grok.com', 'x.ai', 'live.com',
   'microsoft.com', 'outlook.com', 'gog.com', 'minecraft.net', 'hoyolab.com',
   'trustpilot.com', 'loaded.com', 'airbnb.com', 'tradingview.com', 'roblox.com',
+  'notion.so', 'patreon.com', 'canva.com', 'ebay.com', 'pinterest.com',
+  'epicgames.com', 'gitlab.com', 'bitbucket.org', 'openrouter.ai', 'deepseek.com', 'kimi.ai',
 ]
 
 export interface FolderStreamOptions {

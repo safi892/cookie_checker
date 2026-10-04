@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS validated_sessions (
   earliest_expiry TEXT NULL,
   metadata TEXT NULL,
   checked_at TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  duration_ms INTEGER NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_validated_sessions_site

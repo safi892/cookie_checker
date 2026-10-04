@@ -41,6 +41,9 @@ export function useCookieValidation() {
   const validCount = useState<number>('cc:validCount', () => 0)
   const discoveredTotal = useState<number>('cc:discoveredTotal', () => 0)
   const validBundles = useState<BundleUpdate[]>('cc:validBundles', () => [])
+  const runStartedAt = useState<number | null>('cc:runStartedAt', () => null)
+  const runFinishedAt = useState<number | null>('cc:runFinishedAt', () => null)
+  const runDurationMs = useState<number>('cc:runDurationMs', () => 0)
 
   const downloadState = useState<{
     downloading: boolean
@@ -171,6 +174,9 @@ export function useCookieValidation() {
     validCount.value = 0
     discoveredTotal.value = 0
     validBundles.value = []
+    runStartedAt.value = null
+    runFinishedAt.value = null
+    runDurationMs.value = 0
     completedBundleIds.clear()
     validBundleIds.clear()
   }
@@ -220,9 +226,20 @@ export function useCookieValidation() {
           if (idx >= 0) nextValidBundles[idx] = u
         }
 
+        if (typeof u.doneCount === 'number' && u.doneCount > newDone) {
+          newDone = u.doneCount
+        }
+
+        if (typeof u.validCount === 'number' && u.validCount > newValid) {
+          newValid = u.validCount
+        }
+
         if (typeof u.total === 'number' && u.total > newDiscovered) {
           newDiscovered = u.total
         }
+
+        if (completedBundleIds.size > 2000) completedBundleIds.clear()
+        if (validBundleIds.size > 2000) validBundleIds.clear()
 
         nextUpdates[u.id] = u
         if (u.diagnostics?.length) {
@@ -399,6 +416,10 @@ export function useCookieValidation() {
       if (streamAbortController?.signal === signal) {
         streamAbortController = null
       }
+      if (runStartedAt.value && !runFinishedAt.value) {
+        runFinishedAt.value = Date.now()
+        runDurationMs.value = runFinishedAt.value - runStartedAt.value
+      }
     }
   }
 
@@ -406,6 +427,9 @@ export function useCookieValidation() {
   async function startJob(id: string, previews: BundlePreview[] = []): Promise<void> {
     if (running.value && jobId.value === id) return
     running.value = true
+    runStartedAt.value = Date.now()
+    runFinishedAt.value = null
+    runDurationMs.value = 0
     error.value = ''
     diagnostics.value = []
     updates.value = {}
@@ -425,6 +449,9 @@ export function useCookieValidation() {
   async function validate(): Promise<void> {
     if (running.value || raw.value.length === 0) return
     running.value = true // Synchronously lock to prevent double-clicks
+    runStartedAt.value = Date.now()
+    runFinishedAt.value = null
+    runDurationMs.value = 0
     error.value = ''
     try {
       const { activeProxyUrls, poolEnabled } = useProxyPool()
@@ -490,6 +517,10 @@ export function useCookieValidation() {
       streamAbortController = null
     }
     running.value = false
+    if (runStartedAt.value && !runFinishedAt.value) {
+      runFinishedAt.value = Date.now()
+      runDurationMs.value = runFinishedAt.value - runStartedAt.value
+    }
     try {
       await $fetch('/api/validation/cancel', { method: 'POST', body: { jobId: currentJobId } })
     } catch {
@@ -530,6 +561,9 @@ export function useCookieValidation() {
     validCount,
     discoveredTotal,
     validBundles,
+    runStartedAt,
+    runFinishedAt,
+    runDurationMs,
     downloadState,
     downloadBrowser,
     loadStatus,

@@ -38,6 +38,7 @@ type SortKey =
   | 'skins'
   | 'reputation'
   | 'posts'
+  | 'duration'
 const search = ref('')
 const platformFilter = ref('ALL')
 const selectedFolder = ref<string>('ALL')
@@ -70,6 +71,7 @@ export interface FolderRunGroup {
   relativeTime: string
   sessionCount: number
   totalCookies: number
+  avgDurationMs: number | null
   platforms: string[]
   sessionIds: string[]
 }
@@ -126,6 +128,12 @@ const folderGroups = computed<FolderRunGroup[]>(() => {
       ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
       : ''
     const relativeTime = data.latestCheck ? formatRelativeTime(data.latestCheck) : ''
+    const durations = data.sessions
+      .map((s) => s.durationMs)
+      .filter((d): d is number => typeof d === 'number' && d > 0)
+    const avgDurationMs = durations.length > 0
+      ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length)
+      : null
 
     result.push({
       id: folder,
@@ -137,6 +145,7 @@ const folderGroups = computed<FolderRunGroup[]>(() => {
       relativeTime,
       sessionCount: data.sessions.length,
       totalCookies: data.totalCookies,
+      avgDurationMs,
       platforms: [...data.platforms].sort(),
       sessionIds: data.sessions.map((s) => s.id),
     })
@@ -406,6 +415,11 @@ const filtered = computed(() => {
     if (sortKey.value === 'posts') {
       const av = Number(a.metadata?.posts ?? a.metadata?.publicRepos) || 0
       const bv = Number(b.metadata?.posts ?? b.metadata?.publicRepos) || 0
+      return (av - bv) * dir
+    }
+    if (sortKey.value === 'duration') {
+      const av = Number(a.durationMs) || 0
+      const bv = Number(b.durationMs) || 0
       return (av - bv) * dir
     }
     // Default checkedAt
@@ -846,8 +860,17 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
 function getSecondaryBadges(s: ValidatedSession): MetricBadge[] {
   const primary = getPrimaryMetric(s)
   const allBadges = getSessionBadges(s.metadata)
-  if (!primary) return allBadges
-  return allBadges.filter((b) => b.label.toLowerCase() !== primary.label.toLowerCase())
+  const list = primary
+    ? allBadges.filter((b) => b.label.toLowerCase() !== primary.label.toLowerCase())
+    : [...allBadges]
+  if (s.durationMs != null && s.durationMs > 0) {
+    list.unshift({
+      label: 'Speed',
+      value: s.durationMs < 1000 ? `${s.durationMs}ms` : `${(s.durationMs / 1000).toFixed(1)}s`,
+      pillClass: 'bg-sand text-forest font-mono font-bold border border-line',
+    })
+  }
+  return list
 }
 
 function platformBadgeClass(platform: string | null): string {
@@ -995,7 +1018,7 @@ function formatRelativeTime(dateStr: string): string {
               </span>
             </div>
 
-            <!-- Platform Chips & Cookies Count -->
+            <!-- Platform Chips, Speed & Cookies Count -->
             <div class="mt-3 pt-3 border-t border-line/60 flex items-center justify-between gap-2 flex-wrap">
               <div class="flex flex-wrap items-center gap-1">
                 <span
@@ -1007,9 +1030,16 @@ function formatRelativeTime(dateStr: string): string {
                   {{ p }}
                 </span>
               </div>
-              <span class="text-[11px] text-muted font-medium">
-                {{ g.sessionCount }} account{{ g.sessionCount === 1 ? '' : 's' }}
-              </span>
+              <div class="flex items-center gap-2 text-[11px] text-muted font-medium">
+                <span
+                  v-if="g.avgDurationMs"
+                  class="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-forest bg-sand px-1.5 py-0.5 rounded border border-line"
+                  :title="`Average check time per session: ${g.avgDurationMs}ms`"
+                >
+                  ⚡ {{ g.avgDurationMs < 1000 ? `${g.avgDurationMs}ms` : `${(g.avgDurationMs / 1000).toFixed(1)}s` }}
+                </span>
+                <span>{{ g.totalCookies }} cookies</span>
+              </div>
             </div>
           </div>
 
@@ -2183,7 +2213,12 @@ function formatRelativeTime(dateStr: string): string {
               <span>Primary Metric</span>
             </th>
             <th scope="col" class="px-3 py-3">
-              <span>Key Attributes</span>
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer" title="Click to sort by validation speed" @click="setSort('duration')">
+                <span>Key Attributes &amp; Speed</span>
+                <IconChevronUp v-if="sortKey === 'duration' && sortDir === 'asc'" :size="13" />
+                <IconChevronDown v-else-if="sortKey === 'duration'" :size="13" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+              </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
               <span>Actions</span>
@@ -3522,6 +3557,15 @@ function formatRelativeTime(dateStr: string): string {
                   >
                     Open Complete Cookie Inspector &rarr;
                   </button>
+                </div>
+
+                <div class="mb-3 flex flex-wrap items-center gap-3 rounded bg-sand/60 px-3 py-1.5 text-[11px] text-muted font-mono">
+                  <span v-if="s.durationMs"><strong class="text-forest">Validation Time:</strong> ⚡ {{ s.durationMs }}ms</span>
+                  <span><strong class="text-forest">HTTP Status:</strong> {{ s.httpStatus || 200 }}</span>
+                  <span><strong class="text-forest">Cookies:</strong> {{ s.cookieCount }}</span>
+                  <span v-if="s.folderName"><strong class="text-forest">Folder:</strong> {{ s.folderName }}</span>
+                  <span v-if="s.sourceFile"><strong class="text-forest">Source:</strong> {{ s.sourceFile }}</span>
+                  <span v-if="s.checkedAt"><strong class="text-forest">Checked:</strong> {{ s.checkedAt }}</span>
                 </div>
                 <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-[12px] sm:grid-cols-2 lg:grid-cols-4">
                   <div

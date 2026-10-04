@@ -16,7 +16,9 @@ export interface ValidationJob {
   running: boolean
   cancelled: boolean
   total: number
-  /** Latest status per bundle; bounded by the number of bundles, not events. */
+  doneCount: number
+  validCount: number
+  /** Latest status per bundle; bounded to a sliding window of recent bundles to prevent unbounded memory growth. */
   statuses: Map<string, Extract<PipelineFrame, { kind: 'status' }>>
   /** Small replay window for recent step activity after a reconnect. */
   recentEvents: PipelineFrame[]
@@ -32,6 +34,7 @@ declare global {
 }
 
 const MAX_RECENT_EVENTS = 64
+const MAX_CACHED_STATUSES = 250
 
 function jobs(): Map<string, ValidationJob> {
   if (!globalThis.__cvJobs) globalThis.__cvJobs = new Map()
@@ -44,6 +47,8 @@ export function createJob(id: string, total: number): ValidationJob {
     running: true,
     cancelled: false,
     total,
+    doneCount: 0,
+    validCount: 0,
     statuses: new Map(),
     recentEvents: [],
     subscribers: new Set(),
@@ -74,7 +79,21 @@ export function getActiveJob(): ValidationJob | undefined {
 
 export function emitFrame(job: ValidationJob, frame: PipelineFrame): void {
   if (frame.kind === 'status') {
+    const isTerminal = frame.status !== 'QUEUED' && frame.status !== 'TESTING'
+    if (isTerminal) {
+      job.doneCount++
+    }
+    if (frame.status === 'VALID' || frame.verdict === 'authenticated') {
+      job.validCount++
+    }
+    frame.doneCount = job.doneCount
+    frame.validCount = job.validCount
+
     job.statuses.set(frame.id, frame)
+    if (job.statuses.size > MAX_CACHED_STATUSES) {
+      const firstKey = job.statuses.keys().next().value
+      if (firstKey) job.statuses.delete(firstKey)
+    }
   } else if (frame.kind === 'step' || frame.kind === 'diagnostic') {
     job.recentEvents.push(frame)
     if (job.recentEvents.length > MAX_RECENT_EVENTS) {

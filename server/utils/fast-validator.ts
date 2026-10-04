@@ -1722,6 +1722,484 @@ export async function tryFastHttpValidation(
         }
       }
     }
+
+    // ── 23. Netflix ───────────────────────────────────────────────────────────
+    if (site === 'netflix.com' || site.endsWith('.netflix.com') || site === 'netflix') {
+      const hasAuth = bundle.cookies.some((c) => c.name === 'NetflixId' || c.name === 'SecureNetflixId')
+      if (!hasAuth) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Missing NetflixId / SecureNetflixId (Fast API)',
+            httpStatus: 401,
+          },
+        }
+      }
+
+      const { res, text, finalUrl } = await doFetch('https://www.netflix.com/youraccount', {
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+      })
+
+      if (res.status === 429 || /too many requests|rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (finalUrl.includes('/login') || finalUrl.includes('/signin') || res.status === 401) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Redirected to Netflix login (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+
+      if (
+        res.status === 200 &&
+        (text.includes('membershipStatus') ||
+          text.includes('userInfo') ||
+          text.includes('reactContext') ||
+          text.includes('profilesList') ||
+          finalUrl.includes('/youraccount') ||
+          finalUrl.includes('/browse'))
+      ) {
+        const planMatch = text.match(/"planName":"([^"]+)"/i) || text.match(/\b(Premium|Standard with ads|Standard|Basic|Mobile)\b/i)
+        const emailMatch = text.match(/"emailAddress":"([^"]+)"/i) || text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)
+        const nameMatch = text.match(/"name":"([^"]+)"/i)
+        const countryMatch = text.match(/"requestCountry":\{"id":"([^"]+)"/i) || text.match(/"country":"([^"]+)"/i)
+        const plan = planMatch ? planMatch[1] : null
+        const email = emailMatch ? emailMatch[1] : null
+        const name = nameMatch ? nameMatch[1] : null
+        const country = countryMatch ? countryMatch[1] : null
+
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: plan ? `Netflix (${plan}) (Fast API)` : 'Netflix Authenticated (Fast API)',
+            platform: 'netflix',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              email: email ?? null,
+              username: name || (email ? email.split('@')[0] : null),
+              plan: plan ?? 'Active',
+              country: country ?? null,
+            }),
+          },
+        }
+      }
+
+      if (res.status === 403 || !text.includes('netflix')) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      return {
+        handled: true,
+        outcome: {
+          status: 'INVALID',
+          verdict: 'unauthenticated',
+          result: 'Netflix session inactive (Fast API)',
+          finalUrl,
+          httpStatus: res.status,
+        },
+      }
+    }
+
+    // ── 24. Twitch ────────────────────────────────────────────────────────────
+    if (site === 'twitch.tv' || site.endsWith('.twitch.tv')) {
+      const authToken = bundle.cookies.find((c) => c.name === 'auth-token')?.value
+      if (!authToken) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Missing Twitch auth-token (Fast API)',
+            httpStatus: 401,
+          },
+        }
+      }
+
+      const { res, text, json, finalUrl } = await doFetch(
+        'https://gql.twitch.tv/gql',
+        {
+          'Client-Id': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+          'Authorization': `OAuth ${authToken}`,
+          'Content-Type': 'application/json',
+        },
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            query: 'query { currentUser { id login displayName email { address isVerified } } }',
+          }),
+        },
+      )
+
+      if (res.status === 429 || /too many requests|rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      const user = (json?.data as Record<string, unknown> | undefined)?.currentUser as Record<string, unknown> | undefined
+      if (res.status === 200 && user && typeof user.login === 'string') {
+        const emailObj = user.email as Record<string, unknown> | undefined
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: `Authenticated as ${user.displayName || user.login} (Fast API)`,
+            platform: 'twitch',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              username: user.login as string,
+              name: (user.displayName as string) || (user.login as string),
+              email: (emailObj?.address as string) || null,
+              verified: Boolean(emailObj?.isVerified),
+              userId: user.id as string,
+            }),
+          },
+        }
+      }
+
+      if (res.status === 401 || (res.status === 200 && !user)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Twitch token expired or invalid (Fast API)',
+            finalUrl,
+            httpStatus: 401,
+          },
+        }
+      }
+    }
+
+    // ── 25. YouTube / Google ──────────────────────────────────────────────────
+    if (
+      site === 'youtube.com' ||
+      site === 'google.com' ||
+      site.endsWith('.youtube.com') ||
+      site.endsWith('.google.com')
+    ) {
+      const hasAuth = bundle.cookies.some(
+        (c) =>
+          c.name === 'SID' ||
+          c.name === 'HSID' ||
+          c.name === 'SSID' ||
+          c.name === '__Secure-1PSID' ||
+          c.name === '__Secure-3PSID' ||
+          c.name === 'LOGIN_INFO',
+      )
+
+      if (!hasAuth) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Missing Google/YouTube session token (Fast API)',
+            httpStatus: 401,
+          },
+        }
+      }
+
+      const checkUrl = site.includes('youtube') ? 'https://www.youtube.com/' : 'https://myaccount.google.com/'
+      const { res, text, finalUrl } = await doFetch(checkUrl, {
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+      })
+
+      if (res.status === 429 || /too many requests|rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (finalUrl.includes('/ServiceLogin') || finalUrl.includes('/signin') || finalUrl.includes('accounts.google.com/InteractiveLogin')) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Redirected to Google signin (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+
+      const isLoggedIn = text.includes('"LOGGED_IN":true') || text.includes('og.q(window.init') || (site.includes('google.com') && (text.includes('aria-label="Google Account:') || text.includes('gb_d') || text.includes('Sign out')))
+      const isLoggedOut = text.includes('"LOGGED_IN":false') || text.includes('"SIGN_IN"')
+
+      if (res.status === 200 && isLoggedIn && !isLoggedOut) {
+        const emailMatch = text.match(/[A-Za-z0-9._%+-]+@(?:gmail\.com|googlemail\.com|[A-Za-z0-9.-]+\.[A-Za-z]{2,})/)
+        const email = emailMatch ? emailMatch[0] : null
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: email ? `Authenticated as ${email} (Fast API)` : 'Google/YouTube Authenticated (Fast API)',
+            platform: site.includes('youtube') ? 'youtube' : 'google',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              email: email ?? null,
+              username: email ? email.split('@')[0] : null,
+            }),
+          },
+        }
+      }
+
+      if (isLoggedOut) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Google/YouTube session expired (Fast API)',
+            finalUrl,
+            httpStatus: 200,
+          },
+        }
+      }
+    }
+
+    // ── 26. Amazon ────────────────────────────────────────────────────────────
+    if (
+      site === 'amazon.com' ||
+      site.endsWith('.amazon.com') ||
+      site === 'amazon.in' ||
+      site.endsWith('.amazon.in')
+    ) {
+      const hasAuth = bundle.cookies.some(
+        (c) => c.name === 'at-main' || c.name === 'session-token' || c.name === 'at-acbin',
+      )
+      if (!hasAuth) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Missing Amazon session token (Fast API)',
+            httpStatus: 401,
+          },
+        }
+      }
+
+      const domain = site.includes('amazon.in') ? 'https://www.amazon.in' : 'https://www.amazon.com'
+      const { res, text, finalUrl } = await doFetch(`${domain}/gp/css/homepage.html`, {
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+      })
+
+      if (res.status === 429 || /too many requests|rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers) || text.includes('validateCaptcha')) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (finalUrl.includes('/signin') || finalUrl.includes('/ap/signin')) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Redirected to Amazon signin (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+
+      if (
+        res.status === 200 &&
+        (text.includes('nav-item-your-account') ||
+          text.includes('nav-link-accountList') ||
+          text.includes('your-orders') ||
+          text.includes('Hello, ') ||
+          finalUrl.includes('/homepage.html') ||
+          finalUrl.includes('/your-account'))
+      ) {
+        const nameMatch = text.match(/Hello,\s*([A-Za-z0-9 _-]+)/i)
+        const name = nameMatch && !nameMatch[1].toLowerCase().includes('sign in') ? nameMatch[1].trim() : null
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: name ? `Amazon (${name}) (Fast API)` : 'Amazon Authenticated (Fast API)',
+            platform: 'amazon',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              name,
+              username: name,
+            }),
+          },
+        }
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Amazon session expired (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+    }
+
+    // ── 27. Twitter / X ───────────────────────────────────────────────────────
+    if (
+      site === 'twitter.com' ||
+      site === 'x.com' ||
+      site.endsWith('.twitter.com') ||
+      site.endsWith('.x.com')
+    ) {
+      const authToken = bundle.cookies.find((c) => c.name === 'auth_token')?.value
+      if (!authToken) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Missing Twitter/X auth_token (Fast API)',
+            httpStatus: 401,
+          },
+        }
+      }
+
+      const { res, text, finalUrl } = await doFetch('https://x.com/home', {
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+      })
+
+      if (res.status === 429 || /too many requests|rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (finalUrl.includes('/login') || finalUrl.includes('/i/flow/login') || res.status === 401) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Redirected to X/Twitter login (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+
+      if (
+        res.status === 200 &&
+        (text.includes('"screen_name":') ||
+          text.includes('__INITIAL_STATE__') ||
+          finalUrl.includes('/home'))
+      ) {
+        const handleMatch = text.match(/"screen_name":"([^"]+)"/i)
+        const handle = handleMatch ? handleMatch[1] : null
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: handle ? `Authenticated as @${handle} (Fast API)` : 'X/Twitter Authenticated (Fast API)',
+            platform: 'twitter',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              username: handle,
+              profileUrl: handle ? `https://x.com/${handle}` : null,
+            }),
+          },
+        }
+      }
+
+      if (res.status === 403) {
+        return { handled: false, reason: 'challenge' }
+      }
+    }
   } catch {
     // Network or timeout during fast API check: fall back to browser
     return { handled: false, reason: 'inconclusive' }

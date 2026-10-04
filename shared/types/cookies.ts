@@ -171,6 +171,8 @@ export interface BundleUpdate {
   earliestExpiry: string | null
   finalUrl?: string
   httpStatus?: number
+  /** Duration of the validation attempt in milliseconds. */
+  durationMs?: number | null
   /** Detected platform for a VALID session (e.g. "reddit", "linkedin", "generic"). */
   platform?: string
   /** Platform-specific, non-sensitive account/profile metadata for a VALID session. */
@@ -179,6 +181,10 @@ export interface BundleUpdate {
   persisted?: boolean
   /** Bundles discovered so far; useful while a streaming folder import is running. */
   total?: number
+  /** Cumulative completed items tracked on server across large stream runs. */
+  doneCount?: number
+  /** Cumulative valid items tracked on server across large stream runs. */
+  validCount?: number
   diagnostics?: ValidationDiagnostic[]
 }
 
@@ -221,6 +227,8 @@ export interface ValidatedSession {
   httpStatus: number | null
   cookieCount: number
   earliestExpiry: string | null
+  /** Duration taken to test and validate this session in milliseconds. */
+  durationMs?: number | null
   /** Platform-specific, non-sensitive account/profile metadata. */
   metadata: Record<string, unknown> | null
   checkedAt: string

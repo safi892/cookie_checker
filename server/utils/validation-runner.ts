@@ -48,9 +48,9 @@ export async function runValidationJob(
     : (options.proxyUrl ? [options.proxyUrl] : [])
   const parsedProxyPool = rawPool.map((p) => parseProxyUrl(p)).filter(Boolean) as NonNullable<ReturnType<typeof parseProxyUrl>>[]
   const domainLimiter = new DomainRateLimiter({
-    maxPerDomain: options.maxPerDomain ?? 2,
-    minIntervalMs: options.minIntervalMs ?? 600,
-    jitterMs: options.domainJitterMs ?? 400,
+    maxPerDomain: options.maxPerDomain ?? Math.max(2, Math.min(15, Math.floor(limit / 2))),
+    minIntervalMs: options.minIntervalMs ?? 250,
+    jitterMs: options.domainJitterMs ?? 200,
   })
   const streaming = !Array.isArray(bundles)
 
@@ -136,6 +136,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
       assignedProxy?: NonNullable<ReturnType<typeof parseProxyUrl>> | null,
     ): Promise<void> {
       if (job.cancelled) return
+      const startTime = Date.now()
 
       step(bundle, 'BASIC', 'active')
       step(bundle, 'BASIC', 'done', `${bundle.cookieCount} cookies`)
@@ -157,6 +158,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
         status(bundle, {
           status: 'NOT_TESTABLE',
           result: 'Platform not configured; skipped',
+          durationMs: Date.now() - startTime,
         })
         return
       }
@@ -174,6 +176,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
             status: 'INVALID',
             verdict: 'unauthenticated',
             result: `No login token found (requires ${requiredKeys[0]})`,
+            durationMs: Date.now() - startTime,
           })
           return
         }
@@ -191,6 +194,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
           status: 'EXPIRED',
           verdict: 'expired_or_revoked',
           result: 'All cookies expired (pre-flight check)',
+          durationMs: Date.now() - startTime,
         })
         return
       }
@@ -200,36 +204,36 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
 
       let outcome: ValidationOutcome
       try {
-        await domainLimiter.acquire(bundle.site)
-        try {
-          // Tier 1: Intelligent Fast HTTP API validation (<100ms, zero browser overhead)
-          const fast = await tryFastHttpValidation(bundle, assignedProxy || proxyConfig)
-          if (fast.handled && fast.outcome) {
-            outcome = fast.outcome
-            step(bundle, 'COOKIES', 'done', `${bundle.cookieCount} cookies`)
-            step(bundle, 'NAVIGATE', 'done', outcome.httpStatus ? `HTTP ${outcome.httpStatus} (Fast API)` : 'Fast API')
-            step(bundle, 'AUTH', outcome.status === 'VALID' ? 'done' : 'fail', outcome.result)
-            if (outcome.status === 'VALID' && outcome.platform) {
-              step(bundle, 'ENRICH', 'done', `${outcome.platform} · ${Object.keys(outcome.metadata || {}).length} fields (Fast API)`)
-            }
-          } else {
-            // Tier 2: Hardened Puppeteer Stealth Browser fallback
+        // Tier 1: Intelligent Fast HTTP API validation (<100ms, zero browser overhead, no browser queue blocking)
+        const fast = await tryFastHttpValidation(bundle, assignedProxy || proxyConfig)
+        if (fast.handled && fast.outcome) {
+          outcome = fast.outcome
+          step(bundle, 'COOKIES', 'done', `${bundle.cookieCount} cookies`)
+          step(bundle, 'NAVIGATE', 'done', outcome.httpStatus ? `HTTP ${outcome.httpStatus} (Fast API)` : 'Fast API')
+          step(bundle, 'AUTH', outcome.status === 'VALID' ? 'done' : 'fail', outcome.result)
+          if (outcome.status === 'VALID' && outcome.platform) {
+            step(bundle, 'ENRICH', 'done', `${outcome.platform} · ${Object.keys(outcome.metadata || {}).length} fields (Fast API)`)
+          }
+        } else {
+          // Tier 2: Hardened Puppeteer Stealth Browser fallback with browser concurrency guard
+          await domainLimiter.acquire(bundle.site)
+          try {
             outcome = await validateBundle(
               bundle,
               profile,
               (s, state, detail) => step(bundle, s, state, detail),
               { proxy: assignedProxy || proxyConfig },
             )
+          } finally {
+            domainLimiter.release(bundle.site)
           }
-        } finally {
-          domainLimiter.release(bundle.site)
-        }
 
-        // If rate limit or bot challenge detected, trigger adaptive domain cooldown
-        if (outcome.status === 'RATE_LIMITED') {
-          domainLimiter.reportRateLimit(bundle.site, 15)
-        } else if (outcome.status === 'BLOCKED') {
-          domainLimiter.reportRateLimit(bundle.site, 10)
+          // If rate limit or bot challenge detected in browser, trigger adaptive domain cooldown
+          if (outcome.status === 'RATE_LIMITED') {
+            domainLimiter.reportRateLimit(bundle.site, 15)
+          } else if (outcome.status === 'BLOCKED') {
+            domainLimiter.reportRateLimit(bundle.site, 10)
+          }
         }
       } catch {
         outcome = {
@@ -245,13 +249,14 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
         }
       }
 
+      const durationMs = Date.now() - startTime
       let persisted = false
       if (outcome.status === 'VALID') {
         step(bundle, 'PERSIST', 'active')
         try {
-          await persistValidatedSession(bundle, profile, outcome)
+          await persistValidatedSession(bundle, profile, outcome, durationMs)
           persisted = true
-          step(bundle, 'PERSIST', 'done', 'Saved to SQLite')
+          step(bundle, 'PERSIST', 'done', `Saved to SQLite (${durationMs}ms)`)
         } catch {
           step(bundle, 'PERSIST', 'fail', 'Save failed')
           outcome = {
@@ -274,6 +279,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
         result: outcome.result,
         finalUrl: outcome.finalUrl,
         httpStatus: outcome.httpStatus,
+        durationMs,
         platform: outcome.platform,
         metadata: outcome.metadata,
         persisted,
@@ -327,6 +333,7 @@ async function persistValidatedSession(
   bundle: SessionBundle,
   profile: SiteProfile,
   outcome: ValidationOutcome,
+  durationMs?: number,
 ): Promise<void> {
   const id = randomUUID()
   const checkedAt = toSqlDateTime(new Date().toISOString())
@@ -340,8 +347,8 @@ async function persistValidatedSession(
   const insertSession = db.prepare(
     `INSERT INTO validated_sessions
       (id, site, platform, validation_url, final_url, http_status, cookie_count,
-       earliest_expiry, metadata, checked_at, source_file, folder_name, raw_cookies_netscape)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       earliest_expiry, metadata, checked_at, source_file, folder_name, raw_cookies_netscape, duration_ms)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
   const insertCookie = db.prepare(
     `INSERT INTO validated_session_cookies
@@ -381,6 +388,7 @@ async function persistValidatedSession(
       bundle.sourceFile ?? null,
       folderName ?? null,
       rawNetscape,
+      durationMs ?? null,
     )
 
     for (const c of bundle.cookies) {

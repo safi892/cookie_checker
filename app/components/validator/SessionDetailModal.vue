@@ -330,12 +330,21 @@ onUnmounted(() => {
 
             <!-- Session Metadata Specs -->
             <div class="mt-4 rounded-panel border border-line bg-sand/30 p-3.5 text-[12px] text-muted space-y-2">
-              <div class="font-bold text-forest text-[11px] uppercase tracking-wider">Verification Context</div>
+              <div class="font-bold text-forest text-[11px] uppercase tracking-wider">Verification Context &amp; Performance</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div><span class="font-semibold text-body">Validation URL:</span> {{ session.validationUrl }}</div>
                 <div v-if="session.finalUrl"><span class="font-semibold text-body">Landing URL:</span> {{ session.finalUrl }}</div>
                 <div><span class="font-semibold text-body">Checked Time:</span> {{ formatRelativeTime(session.checkedAt) }} ({{ session.checkedAt }})</div>
+                <div v-if="session.durationMs != null">
+                  <span class="font-semibold text-body">Run Duration:</span>
+                  <span class="font-mono font-bold text-forest ml-1">⚡ {{ session.durationMs < 1000 ? `${session.durationMs}ms` : `${(session.durationMs / 1000).toFixed(2)}s` }}</span>
+                  <span class="text-[10px] text-muted ml-1">({{ session.durationMs < 500 ? 'Fast API check' : 'Browser validation' }})</span>
+                </div>
+                <div><span class="font-semibold text-body">HTTP Status:</span> <span class="font-mono font-bold text-forest">{{ session.httpStatus || 200 }}</span></div>
+                <div v-if="session.folderName"><span class="font-semibold text-body">Batch Folder:</span> {{ session.folderName }}</div>
                 <div v-if="session.sourceFile"><span class="font-semibold text-body">Source File:</span> {{ session.sourceFile }}</div>
+                <div><span class="font-semibold text-body">Total Cookies:</span> {{ session.cookieCount }}</div>
+                <div v-if="session.earliestExpiry"><span class="font-semibold text-body">Earliest Expiry:</span> {{ session.earliestExpiry }}</div>
               </div>
             </div>
           </div>
@@ -438,7 +447,9 @@ onUnmounted(() => {
 
             <div class="rounded-panel border border-line bg-sand/30 p-3 text-[11px] text-muted font-mono space-y-1">
               <div><span class="text-forest font-bold">Session ID:</span> {{ session.id }}</div>
+              <div v-if="session.durationMs != null"><span class="text-forest font-bold">Validation Duration:</span> ⚡ {{ session.durationMs }}ms</div>
               <div><span class="text-forest font-bold">HTTP Status:</span> {{ session.httpStatus || 200 }}</div>
+              <div><span class="text-forest font-bold">Checked At:</span> {{ session.checkedAt }}</div>
               <div><span class="text-forest font-bold">Created At:</span> {{ session.createdAt }}</div>
             </div>
           </div>

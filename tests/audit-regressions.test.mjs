@@ -2066,4 +2066,183 @@ test('Notion and Patreon sessions export with accurate tags, headers, and sorted
   assert.ok(patreonSorted, 'Patreon must sort into Sorted/Creators/')
 })
 
+test('Netflix, Twitch, and YouTube Fast HTTP API validation', async () => {
+  const { tryFastHttpValidation } = await jiti.import(`${root}/server/utils/fast-validator.ts`, { default: false })
+  const originalFetch = globalThis.fetch
+
+  try {
+    // 1. Netflix Valid Session
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('netflix.com/youraccount')) {
+        return new Response(
+          '<html><head><title>Netflix</title></head><body>' +
+          '{"planName":"Premium Ultra HD","emailAddress":"streamer@gmail.com","membershipStatus":"CURRENT_MEMBER"}' +
+          '</body></html>',
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        )
+      }
+      return new Response('Not found', { status: 404 })
+    }
+
+    const netflixResult = await tryFastHttpValidation({
+      id: 'b:netflix-1',
+      site: 'netflix.com',
+      cookies: [
+        { domain: '.netflix.com', name: 'NetflixId', value: 'nid_abc', path: '/' },
+        { domain: '.netflix.com', name: 'SecureNetflixId', value: 'snid_xyz', path: '/' },
+      ],
+      cookieCount: 2,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(netflixResult.handled, true)
+    assert.equal(netflixResult.outcome?.status, 'VALID')
+    assert.equal(netflixResult.outcome?.platform, 'netflix')
+    assert.equal(netflixResult.outcome?.metadata?.plan, 'Premium Ultra HD')
+    assert.equal(netflixResult.outcome?.metadata?.email, 'streamer@gmail.com')
+
+    // 2. Netflix Missing Auth Cookie
+    const netflixMissing = await tryFastHttpValidation({
+      id: 'b:netflix-2',
+      site: 'netflix.com',
+      cookies: [{ domain: '.netflix.com', name: 'some_other', value: '123', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(netflixMissing.handled, true)
+    assert.equal(netflixMissing.outcome?.status, 'INVALID')
+
+    // 3. Twitch Valid Session
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('gql.twitch.tv')) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              currentUser: {
+                id: '12345678',
+                login: 'speedgamer',
+                displayName: 'SpeedGamerTV',
+                email: { address: 'gamer@twitch.tv', isVerified: true },
+              },
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        )
+      }
+      return new Response('Not found', { status: 404 })
+    }
+
+    const twitchResult = await tryFastHttpValidation({
+      id: 'b:twitch-1',
+      site: 'twitch.tv',
+      cookies: [{ domain: '.twitch.tv', name: 'auth-token', value: 'tw_auth_tok', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(twitchResult.handled, true)
+    assert.equal(twitchResult.outcome?.status, 'VALID')
+    assert.equal(twitchResult.outcome?.platform, 'twitch')
+    assert.equal(twitchResult.outcome?.metadata?.username, 'speedgamer')
+    assert.equal(twitchResult.outcome?.metadata?.email, 'gamer@twitch.tv')
+
+    // 4. YouTube Valid Session
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('youtube.com')) {
+        return new Response(
+          '<html><head><script>ytcfg.set({"LOGGED_IN":true});</script></head><body>creator@gmail.com</body></html>',
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        )
+      }
+      return new Response('Not found', { status: 404 })
+    }
+
+    const ytResult = await tryFastHttpValidation({
+      id: 'b:yt-1',
+      site: 'youtube.com',
+      cookies: [{ domain: '.youtube.com', name: 'LOGIN_INFO', value: 'yt_login_tok', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(ytResult.handled, true)
+    assert.equal(ytResult.outcome?.status, 'VALID')
+    assert.equal(ytResult.outcome?.platform, 'youtube')
+
+    // 5. Amazon Valid Session
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('amazon.com')) {
+        return new Response(
+          '<html><body><span id="nav-link-accountList-nav-line-1">Hello, Sarah</span><div id="nav-item-your-account"></div></body></html>',
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        )
+      }
+      return new Response('Not found', { status: 404 })
+    }
+
+    const amazonResult = await tryFastHttpValidation({
+      id: 'b:amz-1',
+      site: 'amazon.com',
+      cookies: [{ domain: '.amazon.com', name: 'session-token', value: 'amz_tok_123', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(amazonResult.handled, true)
+    assert.equal(amazonResult.outcome?.status, 'VALID')
+    assert.equal(amazonResult.outcome?.platform, 'amazon')
+    assert.equal(amazonResult.outcome?.metadata?.username, 'Sarah')
+
+    // 6. Twitter / X Valid Session
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('x.com')) {
+        return new Response(
+          '<html><body><script>{"screen_name":"techguru"}</script><div id="react-root"></div></body></html>',
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        )
+      }
+      return new Response('Not found', { status: 404 })
+    }
+
+    const twitterResult = await tryFastHttpValidation({
+      id: 'b:x-1',
+      site: 'x.com',
+      cookies: [{ domain: '.x.com', name: 'auth_token', value: 'x_tok_456', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(twitterResult.handled, true)
+    assert.equal(twitterResult.outcome?.status, 'VALID')
+    assert.equal(twitterResult.outcome?.platform, 'twitter')
+    assert.equal(twitterResult.outcome?.metadata?.username, 'techguru')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('job store sliding window caps statuses and tracks rolling done/valid counts', () => {
+  const job = createJob(`test-scale-${Date.now()}`, 1000)
+
+  // Emit 300 statuses
+  for (let i = 0; i < 300; i++) {
+    emitFrame(job, {
+      kind: 'status',
+      id: `bundle-${i}`,
+      site: 'netflix.com',
+      status: i % 2 === 0 ? 'VALID' : 'INVALID',
+      verdict: i % 2 === 0 ? 'authenticated' : 'unauthenticated',
+      result: i % 2 === 0 ? 'Valid' : 'Expired',
+      cookieCount: 5,
+      earliestExpiry: null,
+    })
+  }
+
+  // job.statuses size must not exceed MAX_CACHED_STATUSES (250)
+  assert.equal(job.statuses.size, 250)
+  assert.equal(job.doneCount, 300)
+  assert.equal(job.validCount, 150)
+})
+
 

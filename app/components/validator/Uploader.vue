@@ -103,6 +103,7 @@ async function scanPath(dirPath: string) {
         proxyPool: poolPayload,
         maxPerDomain: maxPerDomain.value,
         targetDomains: filterEnabled.value && activeDomains.value.length > 0 ? activeDomains.value : undefined,
+        onlyTestable: true,
       },
     })
     analyzing.value = false

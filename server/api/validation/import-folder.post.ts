@@ -55,7 +55,9 @@ export default defineEventHandler(async (event): Promise<ValidationRunResponse> 
     : 20
   const proxyUrl = typeof body?.proxyUrl === 'string' && body.proxyUrl.trim() ? body.proxyUrl.trim() : undefined
   const proxyPool = Array.isArray(body?.proxyPool) ? body.proxyPool : undefined
-  const maxPerDomain = typeof body?.maxPerDomain === 'number' ? Math.max(1, Math.min(10, body.maxPerDomain)) : 2
+  const maxPerDomain = typeof body?.maxPerDomain === 'number'
+    ? Math.max(1, Math.min(25, body.maxPerDomain))
+    : Math.max(2, Math.min(15, Math.floor(concurrency / 2)))
   const job = createJob(randomUUID(), 0)
 
   const resolvedTargetDomains = Array.from(new Set([
@@ -72,7 +74,7 @@ export default defineEventHandler(async (event): Promise<ValidationRunResponse> 
     {
       folderName: typeof body?.folderName === 'string' && body.folderName.trim() ? body.folderName.trim() : undefined,
       targetDomains: resolvedTargetDomains.length > 0 ? resolvedTargetDomains : undefined,
-      onlyTestable: body?.onlyTestable === true,
+      onlyTestable: body?.onlyTestable !== false,
       cleanNoise: body?.cleanNoise === true,
     },
   )

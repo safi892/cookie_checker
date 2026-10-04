@@ -21,7 +21,7 @@ function extractFolder(sourceFile: unknown): string {
 export default defineEventHandler(async (): Promise<ValidatedSession[]> => {
   const rows = await dbQuery<Record<string, any>[]>(
     `SELECT id, site, platform, validation_url, final_url, http_status, cookie_count,
-            earliest_expiry, metadata, checked_at, created_at, source_file, folder_name, raw_cookies_netscape
+            earliest_expiry, metadata, checked_at, created_at, source_file, folder_name, raw_cookies_netscape, duration_ms
      FROM validated_sessions
      ORDER BY created_at DESC
      LIMIT 1000`,
@@ -35,6 +35,7 @@ export default defineEventHandler(async (): Promise<ValidatedSession[]> => {
     httpStatus: r.http_status,
     cookieCount: r.cookie_count,
     earliestExpiry: r.earliest_expiry,
+    durationMs: r.duration_ms ?? null,
     metadata: parseMetadata(r.metadata),
     checkedAt: r.checked_at,
     createdAt: r.created_at,

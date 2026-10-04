@@ -15,13 +15,14 @@ export default defineEventHandler(async (event) => {
 
   const sessions = await dbQuery<Record<string, any>[]>(
     `SELECT id, site, platform, validation_url, final_url, http_status, cookie_count,
-            earliest_expiry, metadata, checked_at, created_at, source_file, folder_name, raw_cookies_netscape
+            earliest_expiry, metadata, checked_at, created_at, source_file, folder_name, raw_cookies_netscape, duration_ms
      FROM validated_sessions WHERE id = ?`,
     [id],
   )
   const session = sessions[0]
   if (!session) throw createError({ statusCode: 404, statusMessage: 'Session not found' })
   session.metadata = parseMetadata(session.metadata)
+  session.durationMs = session.duration_ms ?? null
   if (!session.folder_name && session.source_file) {
     const parts = String(session.source_file).split(/[/\\]/)
     session.folderName = parts.length > 1 ? parts[0] : 'Single Files'
