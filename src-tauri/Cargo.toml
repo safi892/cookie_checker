@@ -28,6 +28,7 @@ hmac = "0.12"
 aes-gcm = "0.10"
 subtle = "2.5"
 base64 = "0.22"
+ed25519-dalek = { version = "2.1", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

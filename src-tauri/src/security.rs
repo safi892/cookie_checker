@@ -3,6 +3,7 @@ use aes_gcm::{
     Aes256Gcm, Nonce,
 };
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -11,6 +12,15 @@ use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const INTERNAL_SALT: &[u8] = b"COOKIE_EXTRACTOR_SECURE_ENCLAVE_v1_PROTECTED_2026";
+
+/// Master Ed25519 Public Key (32 bytes)
+/// The server signs activation tokens with its private key.
+/// Redirecting activation to a fake local server (e.g. 127.0.0.1) fails because
+/// attackers cannot forge valid Ed25519 mathematical curve signatures without the server's private key.
+pub const ED25519_PUBLIC_KEY: [u8; 32] = [
+    230, 109, 162, 171, 221, 107, 87, 250, 57, 72, 94, 208, 160, 4, 54, 182, 18, 107, 137, 193, 8,
+    211, 64, 105, 112, 51, 162, 218, 186, 184, 223, 161,
+];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VerifiedNativeSession {
@@ -181,25 +191,37 @@ pub fn is_debugger_present() -> bool {
     false
 }
 
-/// Parse and decode server token payload without external libraries
+/// Helper to decode standard base64 and base64url with flexible padding
+pub fn decode_base64_url(input: &str) -> Result<Vec<u8>, String> {
+    let replaced = input.trim().replace('-', "+").replace('_', "/");
+    let padded = match replaced.len() % 4 {
+        2 => format!("{}==", replaced),
+        3 => format!("{}=", replaced),
+        _ => replaced,
+    };
+    BASE64
+        .decode(&padded)
+        .map_err(|e| format!("BASE64_DECODE_ERR: {}", e))
+}
+
+/// Parse and cryptographically verify server token payload with asymmetric Ed25519
 pub fn parse_token_payload(token: &str, current_hwid: &str) -> Result<(String, String, Option<String>, String), String> {
     let parts: Vec<&str> = token.split('.').collect();
     if parts.len() != 2 {
         return Err("INVALID_TOKEN_FORMAT: Expected payload.signature structure.".to_string());
     }
 
-    let payload_str = parts[0]
-        .replace('-', "+")
-        .replace('_', "/");
-    let padded = match payload_str.len() % 4 {
-        2 => format!("{}==", payload_str),
-        3 => format!("{}=", payload_str),
-        _ => payload_str,
-    };
+    let payload_bytes = decode_base64_url(parts[0])
+        .map_err(|e| format!("PAYLOAD_DECODE_FAILED: {}", e))?;
+    let sig_bytes = decode_base64_url(parts[1])
+        .map_err(|e| format!("SIGNATURE_DECODE_FAILED: {}", e))?;
 
-    let decoded_bytes = BASE64
-        .decode(&padded)
-        .map_err(|e| format!("TOKEN_DECODE_FAILED: {}", e))?;
+    if sig_bytes.len() != 64 {
+        return Err(format!(
+            "INVALID_SIGNATURE_LENGTH: Expected 64 bytes for Ed25519 signature, got {}.",
+            sig_bytes.len()
+        ));
+    }
 
     #[derive(Deserialize)]
     struct TokenPayload {
@@ -213,9 +235,32 @@ pub fn parse_token_payload(token: &str, current_hwid: &str) -> Result<(String, S
         plan: String,
     }
 
-    let payload: TokenPayload = serde_json::from_slice(&decoded_bytes)
+    let payload: TokenPayload = serde_json::from_slice(&payload_bytes)
         .map_err(|e| format!("TOKEN_JSON_INVALID: {}", e))?;
 
+    // 1. Asymmetric Cryptographic Verification
+    // Canonical message: KEY:CLIENT:HWID:EXPIRES_AT:PLAN
+    let canonical = format!(
+        "{}:{}:{}:{}:{}",
+        payload.key,
+        payload.client,
+        payload.hwid,
+        payload.expires_at.as_deref().unwrap_or("null"),
+        payload.plan
+    );
+
+    let verifying_key = VerifyingKey::from_bytes(&ED25519_PUBLIC_KEY)
+        .map_err(|e| format!("PUBLIC_KEY_INVALID: {}", e))?;
+
+    let mut sig_arr = [0u8; 64];
+    sig_arr.copy_from_slice(&sig_bytes);
+    let signature = Signature::from_bytes(&sig_arr);
+
+    verifying_key
+        .verify(canonical.as_bytes(), &signature)
+        .map_err(|_| "FORGED_SIGNATURE_REJECTED: Token signature failed asymmetric Ed25519 verification. Redirection or fake server detected.".to_string())?;
+
+    // 2. Hardware ID Binding Verification
     if payload.hwid.trim().to_uppercase() != current_hwid.trim().to_uppercase() {
         return Err(format!(
             "DEVICE_MISMATCH: Token was issued for hardware '{}', but this machine is '{}'.",
@@ -260,6 +305,12 @@ pub fn load_license_from_disk(current_hwid: &str) -> Result<Option<VerifiedNativ
 
     let mut session: VerifiedNativeSession = serde_json::from_slice(&decrypted)
         .map_err(|_| "DESERIALIZE_FAILED".to_string())?;
+
+    // Re-verify the asymmetric signature on loaded session token to prevent tampering
+    if let Err(e) = parse_token_payload(&session.token, current_hwid) {
+        let _ = fs::remove_file(&path);
+        return Err(format!("STORED_TOKEN_VERIFICATION_FAILED: {}", e));
+    }
 
     // Anti-clock rollback verification
     session.last_seen_epoch = check_clock_rollback(session.last_seen_epoch)?;
@@ -388,5 +439,40 @@ mod tests {
 
         // Current epoch smaller than last seen by more than 600s
         assert!(rolled_back_epoch + 600 < last_seen_epoch);
+    }
+
+    #[test]
+    fn test_ed25519_token_verification_and_fake_server_rejection() {
+        // Genuine token signed by license-dashboard master private key
+        let genuine_token = "eyJrZXkiOiJDSy1QUk8tVEVTVC0xMjM0IiwiY2xpZW50IjoiVGVzdCBDbGllbnQiLCJod2lkIjoiTUFDLVRFU1QtSFdJRCIsImV4cGlyZXNBdCI6IjIwMjYtMTItMzFUMjM6NTk6NTlaIiwicGxhbiI6InllYXJseSJ9.h58RRVw8ld_PbissHp3rPlLqECyVNMSBuqlrMBsKWgauSGRgLGV6jz89Tm9s4NJvVVU_NMksefK6COyqW509Bw";
+        let hwid = "MAC-TEST-HWID";
+
+        // 1. Genuine token passes asymmetric verification
+        let verified = parse_token_payload(genuine_token, hwid);
+        assert!(verified.is_ok(), "Genuine Ed25519 signature must verify");
+        let (key, client, exp, plan) = verified.unwrap();
+        assert_eq!(key, "CK-PRO-TEST-1234");
+        assert_eq!(client, "Test Client");
+        assert_eq!(plan, "yearly");
+        assert_eq!(exp, Some("2026-12-31T23:59:59Z".to_string()));
+
+        // 2. Cross-device theft attempt (stolen token on different PC) fails
+        let cross_device = parse_token_payload(genuine_token, "MAC-ANOTHER-PC-999");
+        assert!(cross_device.is_err());
+        assert!(cross_device.unwrap_err().contains("DEVICE_MISMATCH"));
+
+        // 3. Fake Local Server Attack:
+        // Attacker redirected DNS to 127.0.0.1 and generated a fake token without server's private key
+        let fake_server_token = "eyJrZXkiOiJDSy1QUk8tVEVTVC0xMjM0IiwiY2xpZW50IjoiVGVzdCBDbGllbnQiLCJod2lkIjoiTUFDLVRFU1QtSFdJRCIsImV4cGlyZXNBdCI6IjIwMjYtMTItMzFUMjM6NTk6NTlaIiwicGxhbiI6InllYXJseSJ9.AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ";
+        let fake_verification = parse_token_payload(fake_server_token, hwid);
+        assert!(fake_verification.is_err());
+        assert!(fake_verification.unwrap_err().contains("FORGED_SIGNATURE_REJECTED"));
+
+        // 4. Tampered Payload Attack:
+        // Attacker intercepted genuine token and changed "yearly" to "lifetime"
+        let tampered_payload_token = "eyJrZXkiOiJDSy1QUk8tVEVTVC0xMjM0IiwiY2xpZW50IjoiVGVzdCBDbGllbnQiLCJod2lkIjoiTUFDLVRFU1QtSFdJRCIsImV4cGlyZXNBdCI6IjIwMjYtMTItMzFUMjM6NTk6NTlaIiwicGxhbiI6ImxpZmV0aW1lIn0.h58RRVw8ld_PbissHp3rPlLqECyVNMSBuqlrMBsKWgauSGRgLGV6jz89Tm9s4NJvVVU_NMksefK6COyqW509Bw";
+        let tampered_verification = parse_token_payload(tampered_payload_token, hwid);
+        assert!(tampered_verification.is_err());
+        assert!(tampered_verification.unwrap_err().contains("FORGED_SIGNATURE_REJECTED"));
     }
 }
