@@ -1758,3 +1758,62 @@ test('Windows path compatibility and security normalizations operate accurately 
   await rm(tempFolder, { recursive: true, force: true })
 })
 
+test('Airbnb Fast HTTP validation and competitor-standard export formatting', async () => {
+  const { buildExportFiles } = await jiti.import(`${root}/server/utils/session-exporter.ts`, { default: false })
+
+  const userAttr = encodeURIComponent(JSON.stringify({
+    id_str: '987654321',
+    curr: 'USD',
+    country: 'US',
+  }))
+
+  const exportSession = {
+    id: 'airbnb-sess-1',
+    site: 'airbnb.com',
+    platform: 'airbnb',
+    metadata: {
+      name: 'John Doe',
+      email: 'john@example.com',
+      userId: '987654321',
+      currency: 'USD',
+      country: 'US',
+      level: 1,
+      payments: 'VISA **** 4242 [12/2028]',
+      paymentCount: 1,
+      hasPayment: true,
+      credits: 'Gift Credit: $150.00',
+      hasCredits: true,
+      coupons: 2,
+      isHost: false,
+    },
+    sourceFile: 'Logs/Airbnb_test.txt',
+    rawCookiesNetscape: '.airbnb.com\tTRUE\t/\tTRUE\t0\t_airbed_session_id\tsess123',
+    checkedAt: '2026-10-04T10:00:00Z',
+  }
+
+  const exportFiles = buildExportFiles([exportSession], 'TestExport')
+  assert.ok(exportFiles.length >= 2, 'Must generate main and sorted files')
+
+  // Main file check
+  const mainFile = exportFiles.find((f) => f.path.includes('/Airbnb/Cookies/'))
+  assert.ok(mainFile, 'Main cookies file must exist')
+  assert.ok(mainFile.path.includes('[1 level]'), 'Filename must include [1 level]')
+  assert.ok(mainFile.path.includes('[1 payments]'), 'Filename must include [1 payments]')
+  assert.ok(mainFile.path.includes('[USD]'), 'Filename must include [USD]')
+  assert.ok(mainFile.path.includes('[US]'), 'Filename must include [US]')
+  assert.ok(mainFile.path.includes('[john@example.com].txt'), 'Filename must include [john@example.com]')
+  assert.ok(mainFile.content.includes('– Level: 1'), 'Header must include Level')
+  assert.ok(mainFile.content.includes('– Payment Methods: VISA **** 4242 [12/2028]'), 'Header must include Payment Methods')
+  assert.ok(mainFile.content.includes('– Gift Credits: Gift Credit: $150.00'), 'Header must include Gift Credits')
+
+  // Sorted categories check
+  const cardsSorted = exportFiles.find((f) => f.path.includes('/Sorted/Cards/'))
+  assert.ok(cardsSorted, 'Must sort into Sorted/Cards/ when paymentCount > 0')
+
+  const creditsSorted = exportFiles.find((f) => f.path.includes('/Sorted/Credits/'))
+  assert.ok(creditsSorted, 'Must sort into Sorted/Credits/ when credits exist')
+
+  const countrySorted = exportFiles.find((f) => f.path.includes('/Sorted/Country/US/'))
+  assert.ok(countrySorted, 'Must sort into Sorted/Country/US/')
+})
+

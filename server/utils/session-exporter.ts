@@ -243,10 +243,20 @@ function buildHeader(session: ExportSession): string {
   } else if (p === 'airbnb') {
     if (m.name) lines.push(`\u2013 Name: ${m.name}`)
     if (m.email) lines.push(`\u2013 Email: ${m.email}`)
-    if (m.phone) lines.push(`\u2013 Phone: ${m.phone}`)
+    if (m.userId) lines.push(`\u2013 User ID: ${m.userId}`)
+    if (m.currency) lines.push(`\u2013 Currency: ${m.currency}`)
     if (m.country) lines.push(`\u2013 Country: ${m.country}`)
+    if (m.level != null) lines.push(`\u2013 Level: ${m.level}`)
+    if (m.payments) lines.push(`\u2013 Payment Methods: ${Array.isArray(m.payments) ? m.payments.join(' | ') : m.payments}`)
+    if (m.paymentCount != null) lines.push(`\u2013 Payment Count: ${m.paymentCount}`)
+    if (m.credits) lines.push(`\u2013 Gift Credits: ${m.credits}`)
+    if (m.coupons != null) lines.push(`\u2013 Coupons: ${m.coupons}`)
+    if (m.payouts) lines.push(`\u2013 Payout Methods: ${Array.isArray(m.payouts) ? m.payouts.join(' | ') : m.payouts}`)
+    if (m.wishlists != null) lines.push(`\u2013 Wishlists: ${m.wishlists}`)
+    if (m.identityVerified != null) lines.push(`\u2013 Identity Verified: ${m.identityVerified ? 'Yes' : 'No'}`)
     if (m.isHost != null) lines.push(`\u2013 Host: ${m.isHost}`)
     if (m.superhost != null) lines.push(`\u2013 Superhost: ${m.superhost}`)
+    if (m.phone) lines.push(`\u2013 Phone: ${m.phone}`)
   } else if (p === 'tradingview') {
     if (m.username) lines.push(`\u2013 Username: ${m.username}`)
     if (m.email) lines.push(`\u2013 Email: ${m.email}`)
@@ -489,9 +499,12 @@ function buildFileTags(session: ExportSession): string {
     tags.push(m.currency ? String(m.currency) : 'EUR')
     if (m.country) tags.push(String(m.country))
   } else if (p === 'airbnb') {
+    tags.push(`${m.level ?? 0} level`)
+    tags.push(`${m.paymentCount ?? (m.hasPayment ? 1 : 0)} payments`)
+    if (m.currency) tags.push(String(m.currency))
+    if (m.country) tags.push(String(m.country))
     if (m.isHost) tags.push('host')
     if (m.superhost) tags.push('superhost')
-    if (m.country) tags.push(String(m.country))
   } else if (p === 'tradingview') {
     tags.push(m.plan ? String(m.plan).toLowerCase() : (m.isPro ? 'pro' : 'basic'))
     if (m.reputation != null) tags.push(`${m.reputation} rep`)
@@ -715,6 +728,8 @@ function getSortedCategories(session: ExportSession): string[] {
 
   if (p === 'airbnb') {
     const cats: string[] = []
+    if (m.hasPayment || (m.paymentCount && Number(m.paymentCount) > 0)) cats.push('Cards')
+    if (m.hasCredits || (m.coupons && Number(m.coupons) > 0)) cats.push('Credits')
     if (m.isHost) cats.push('Hosts')
     if (m.superhost) cats.push('Superhosts')
     if (m.country) cats.push(`Country/${m.country}`)

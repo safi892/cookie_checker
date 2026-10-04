@@ -2284,6 +2284,21 @@ const ENRICHERS: Enricher[] = [
       let phone = (state.phone as string) || firstMatch(text, /(?:Phone number)[:\s]+([+\d\s()-]{7,25})/i)
       let country = (state.country as string) || firstMatch(text, /(?:Residential address|Address)[:\s]+([^\n\r]+)/i)
 
+      let userId = ''
+      let currency = 'USD'
+      for (const c of cookies) {
+        if (c.name === '_user_attributes' && c.value) {
+          try {
+            const parsed = JSON.parse(decodeURIComponent(c.value))
+            if (parsed?.id_str || parsed?.id) userId = String(parsed.id_str || parsed.id)
+            if (parsed?.curr) currency = String(parsed.curr)
+            if (!country && (parsed?.country || parsed?.country_code)) {
+              country = String(parsed.country || parsed.country_code).toUpperCase()
+            }
+          } catch {}
+        }
+      }
+
       if (!email && !name) {
         for (const c of cookies) {
           const val = decodeURIComponent(c.value || '')
@@ -2295,7 +2310,11 @@ const ENRICHERS: Enricher[] = [
       const isHost = state.isHost != null ? Boolean(state.isHost) : (/switch to hosting|host dashboard/i.test(text) ? true : false)
       const superhost = state.superhost != null ? Boolean(state.superhost) : (/\bsuperhost\b/i.test(text) ? true : false)
 
-      const username = name || (email ? email.split('@')[0] : null)
+      let level = 0
+      if (isHost) level = 2
+      if (superhost) level = 3
+
+      const username = name || (email ? email.split('@')[0] : (userId || null))
       if (!username && !email) return {}
 
       return clean({
@@ -2303,7 +2322,10 @@ const ENRICHERS: Enricher[] = [
         name: name || username,
         email,
         phone,
+        userId: userId || null,
+        currency,
         country,
+        level,
         isHost,
         superhost,
       })
