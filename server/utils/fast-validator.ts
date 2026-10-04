@@ -138,16 +138,21 @@ export async function tryFastHttpValidation(
     }
   }
 
-  const doFetch = async (url: string, headers: Record<string, string> = {}) => {
+  const doFetch = async (
+    url: string,
+    headers: Record<string, string> = {},
+    options: { method?: string; body?: string } = {},
+  ) => {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 12000)
     try {
       const targetHost = new URL(url).hostname
       const fullHeaders = buildBrowserHeaders(bundle, targetHost, headers)
       const requestOptions: RequestInit & { dispatcher?: ProxyAgent } = {
-        method: 'GET',
+        method: options.method || 'GET',
         headers: fullHeaders,
         signal: controller.signal,
+        ...(options.body ? { body: options.body } : {}),
         ...(dispatcher ? { dispatcher } : {}),
       }
       const res = await fetch(url, requestOptions as RequestInit)
@@ -1439,6 +1444,282 @@ export async function tryFastHttpValidation(
             wishlists: wishlistCount > 0 ? wishlistCount : null,
           }),
         },
+      }
+    }
+
+    // ── 22. TradingView ───────────────────────────────────────────────────────
+    if (site === 'tradingview.com' || site.endsWith('.tradingview.com') || site === 'tradingview') {
+      const { res, text, json, finalUrl } = await doFetch('https://www.tradingview.com/api/v1/user/', {
+        'Accept': 'application/json',
+        'Referer': 'https://www.tradingview.com/',
+        'Origin': 'https://www.tradingview.com',
+      })
+
+      if (res.status === 429 || /rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (res.status === 200 && json && (json.username || json.id)) {
+        const username = String(json.username || 'tradingview_user')
+        const email = (json.email as string) || null
+        const isPro = Boolean(json.is_pro || json.pro_plan)
+        const plan = (json.pro_plan as string) || (isPro ? 'Pro' : 'Basic')
+        const reputation = json.reputation != null ? Number(json.reputation) : null
+        const followers = json.followers != null ? Number(json.followers) : null
+        const following = json.following != null ? Number(json.following) : null
+        const ideas = json.ideas_count != null ? Number(json.ideas_count) : null
+        const country = json.country ? String(json.country) : null
+
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: `Authenticated as ${username} [${plan}] (Fast API)`,
+            platform: 'tradingview',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              username,
+              email,
+              name: username,
+              plan,
+              isPro,
+              reputation,
+              followers,
+              following,
+              ideas,
+              country,
+            }),
+          },
+        }
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'TradingView session expired (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+    }
+
+    // ── 23. Notion ────────────────────────────────────────────────────────────
+    if (site === 'notion.so' || site.endsWith('.notion.so') || site === 'notion') {
+      const { res, text, json, finalUrl } = await doFetch(
+        'https://www.notion.so/api/v3/loadUserBindInformation',
+        {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'x-notion-active-user-header': '',
+        },
+        {
+          method: 'POST',
+          body: '{}',
+        },
+      )
+
+      if (res.status === 429 || /rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (res.status === 200 && json) {
+        const userVal = (json.value as any)?.user_value?.value || (json.value as any) || {}
+        const email = userVal.email || userVal.user_email || (json as any).email || null
+        const name = userVal.name || (email ? email.split('@')[0] : 'notion_user')
+        const userId = userVal.id || (json as any).userId || null
+
+        if (email || userId || userVal.name) {
+          return {
+            handled: true,
+            outcome: {
+              status: 'VALID',
+              verdict: 'authenticated',
+              result: `Authenticated as ${name || email} (Fast API)`,
+              platform: 'notion',
+              finalUrl,
+              httpStatus: 200,
+              metadata: cleanMeta({
+                username: email ? email.split('@')[0] : name,
+                name,
+                email,
+                userId,
+                plan: 'Personal Pro',
+              }),
+            },
+          }
+        }
+      }
+
+      if (res.status === 401 || res.status === 403 || text.includes('Unauthorized') || text.includes('invalid_token')) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Notion session expired (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
+      }
+    }
+
+    // ── 24. GitHub ────────────────────────────────────────────────────────────
+    if (site === 'github.com') {
+      const { res, text, finalUrl } = await doFetch('https://github.com/settings/profile', {
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Referer': 'https://github.com/',
+      })
+
+      if (res.status === 429 || /rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (finalUrl.includes('/login') || finalUrl.includes('/session') || res.status === 401) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'GitHub session expired (redirected to login) (Fast API)',
+            finalUrl,
+            httpStatus: 401,
+          },
+        }
+      }
+
+      if (res.status === 200 && (text.includes('user_profile_name') || text.includes('Profile settings') || text.includes('data-login'))) {
+        const loginMatch = text.match(/data-login="([^"]+)"/i) || text.match(/content="([^"]+)"\s+name="user-login"/i) || text.match(/"current_user":\s*"([^"]+)"/i)
+        const username = loginMatch ? loginMatch[1] : 'github_user'
+        const emailMatch = text.match(/name="user_profile\[email\]"[^>]*value="([^"]+)"/i)
+        const email = emailMatch ? emailMatch[1] : null
+
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: `Authenticated as ${username} (Fast API)`,
+            platform: 'github',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              username,
+              name: username,
+              email,
+            }),
+          },
+        }
+      }
+    }
+
+    // ── 25. Patreon ───────────────────────────────────────────────────────────
+    if (site === 'patreon.com' || site.endsWith('.patreon.com') || site === 'patreon') {
+      const { res, text, json, finalUrl } = await doFetch('https://www.patreon.com/api/current_user', {
+        'Accept': 'application/json',
+        'Referer': 'https://www.patreon.com/',
+      })
+
+      if (res.status === 429 || /rate limit/i.test(text)) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'RATE_LIMITED',
+            verdict: 'rate_limited',
+            result: 'Rate limited (HTTP 429) (Fast API)',
+            finalUrl,
+            httpStatus: 429,
+          },
+        }
+      }
+
+      if (isBotChallenge(res.status, text, res.headers)) {
+        return { handled: false, reason: 'challenge' }
+      }
+
+      if (res.status === 200 && json && (json.data as any)?.attributes) {
+        const attrs = (json.data as any).attributes || {}
+        const email = attrs.email || null
+        const fullName = attrs.full_name || attrs.vanity || (email ? email.split('@')[0] : 'patreon_user')
+        const isCreator = Boolean(attrs.is_creator)
+        const patronCount = attrs.patron_count != null ? Number(attrs.patron_count) : null
+
+        return {
+          handled: true,
+          outcome: {
+            status: 'VALID',
+            verdict: 'authenticated',
+            result: `Authenticated as ${fullName} (Fast API)`,
+            platform: 'patreon',
+            finalUrl,
+            httpStatus: 200,
+            metadata: cleanMeta({
+              username: attrs.vanity || (email ? email.split('@')[0] : fullName),
+              name: fullName,
+              email,
+              isCreator,
+              patronCount,
+            }),
+          },
+        }
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        return {
+          handled: true,
+          outcome: {
+            status: 'INVALID',
+            verdict: 'unauthenticated',
+            result: 'Patreon session expired (Fast API)',
+            finalUrl,
+            httpStatus: res.status,
+          },
+        }
       }
     }
   } catch {

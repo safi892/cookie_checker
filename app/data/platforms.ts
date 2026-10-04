@@ -268,6 +268,14 @@ export const PLATFORMS: PlatformInfo[] = [
     fields: ['username', 'name', 'followers', 'following', 'publicRepos', 'company', 'accountCreated'],
   },
   {
+    name: 'Notion',
+    category: 'productivity',
+    sites: ['notion.so'],
+    reliability: 'reliable',
+    supported: true,
+    fields: ['username', 'name', 'email', 'userId', 'plan'],
+  },
+  {
     name: 'Microsoft',
     category: 'productivity',
     sites: ['microsoft.com', 'live.com', 'outlook.com', 'login.live.com', 'outlook.live.com'],
@@ -340,6 +348,14 @@ export const PLATFORMS: PlatformInfo[] = [
     reliability: 'best-effort',
     supported: true,
     fields: ['username', 'email', 'plan', 'isPro', 'reputation', 'followers', 'following', 'ideas', 'country', 'cc'],
+  },
+  {
+    name: 'Patreon',
+    category: 'commerce',
+    sites: ['patreon.com'],
+    reliability: 'reliable',
+    supported: true,
+    fields: ['username', 'name', 'email', 'isCreator', 'patronCount'],
   },
   {
     name: 'PayPal',

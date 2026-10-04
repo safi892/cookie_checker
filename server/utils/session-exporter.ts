@@ -136,6 +136,10 @@ function platformLabel(platform: string | null, site: string): string {
     'mangools.com': 'Mangools',
     serpstat: 'Serpstat',
     'serpstat.com': 'Serpstat',
+    notion: 'Notion',
+    'notion.so': 'Notion',
+    patreon: 'Patreon',
+    'patreon.com': 'Patreon',
     generic: 'Other',
   }
   const base = p.split('.')[0] ?? ''
@@ -187,6 +191,8 @@ function normalizePlatformId(platform: string | null, site: string): string {
   if (p.includes('majestic.com') || p === 'majestic') return 'majestic'
   if (p.includes('mangools.com') || p.includes('kwfinder.com') || p === 'mangools') return 'mangools'
   if (p.includes('serpstat.com') || p === 'serpstat') return 'serpstat'
+  if (p.includes('notion.so') || p === 'notion') return 'notion'
+  if (p.includes('patreon.com') || p === 'patreon') return 'patreon'
   return p
 }
 
@@ -316,6 +322,17 @@ function buildHeader(session: ExportSession): string {
     lines.push(`– Country: ${m.country ?? ''}`)
     lines.push(`– CC: ${m.cc ?? 0}`)
     lines.push(`– Campaigns: ${m.campaigns ?? 0}`)
+  } else if (p === 'notion') {
+    if (m.name) lines.push(`– Name: ${m.name}`)
+    if (m.email) lines.push(`– Email: ${m.email}`)
+    if (m.userId) lines.push(`– User ID: ${m.userId}`)
+    if (m.plan) lines.push(`– Plan: ${m.plan}`)
+  } else if (p === 'patreon') {
+    if (m.name) lines.push(`– Name: ${m.name}`)
+    if (m.username) lines.push(`– Username: ${m.username}`)
+    if (m.email) lines.push(`– Email: ${m.email}`)
+    if (m.isCreator != null) lines.push(`– Creator: ${m.isCreator}`)
+    if (m.patronCount != null) lines.push(`– Patron Count: ${m.patronCount}`)
   } else {
     // Universal fields
     if (m.email) lines.push(`\u2013 Email: ${m.email}`)
@@ -620,6 +637,11 @@ function buildFileTags(session: ExportSession): string {
     tags.push('DeepSeek')
   } else if (p === 'kimi') {
     tags.push('Kimi')
+  } else if (p === 'notion') {
+    tags.push(m.plan ? String(m.plan).toLowerCase() : 'personal')
+  } else if (p === 'patreon') {
+    if (m.isCreator) tags.push('creator')
+    if (m.patronCount != null) tags.push(`${m.patronCount} patrons`)
   } else {
     if (m.followers != null) tags.push(`${m.followers} followers`)
     if (m.plan) tags.push(String(m.plan))
@@ -911,6 +933,19 @@ function getSortedCategories(session: ExportSession): string[] {
 
   if (p === 'deepseek' || p === 'kimi') {
     return [String(m.plan ?? 'Standard')]
+  }
+
+  if (p === 'patreon') {
+    const cats: string[] = []
+    if (m.isCreator) cats.push('Creators')
+    if (m.patronCount != null && Number(m.patronCount) > 0) cats.push('HasPatrons')
+    return cats.length > 0 ? cats : ['Members']
+  }
+
+  if (p === 'notion') {
+    const cats: string[] = []
+    if (m.plan) cats.push(`Plans/${m.plan}`)
+    return cats.length > 0 ? cats : ['Personal']
   }
 
   // Generic fallback

@@ -1817,3 +1817,253 @@ test('Airbnb Fast HTTP validation and competitor-standard export formatting', as
   assert.ok(countrySorted, 'Must sort into Sorted/Country/US/')
 })
 
+test('TradingView, Notion, GitHub, and Patreon Fast HTTP API validation', async () => {
+  const { tryFastHttpValidation } = await jiti.import(`${root}/server/utils/fast-validator.ts`, { default: false })
+  const originalFetch = globalThis.fetch
+
+  try {
+    // 1. TradingView Valid
+    globalThis.fetch = async (url) => {
+      if (url.includes('tradingview.com/api/v1/user/')) {
+        return new Response(JSON.stringify({
+          username: 'trader_pro',
+          user_name: 'trader_pro',
+          email: 'pro@tradingview.com',
+          is_pro: true,
+          pro_plan: 'premium',
+          reputation: 1540,
+          followers: 450,
+          following: 30,
+          published_ideas: 12,
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
+      return new Response('Not Found', { status: 404 })
+    }
+
+    const tvResult = await tryFastHttpValidation({
+      id: 'b:tv-1',
+      site: 'tradingview.com',
+      cookies: [{ domain: '.tradingview.com', name: 'sessionid', value: 'sess_tv_123', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(tvResult.handled, true)
+    assert.equal(tvResult.outcome?.status, 'VALID')
+    assert.equal(tvResult.outcome?.metadata?.username, 'trader_pro')
+    assert.equal(tvResult.outcome?.metadata?.isPro, true)
+    assert.equal(tvResult.outcome?.metadata?.plan, 'premium')
+    assert.equal(tvResult.outcome?.metadata?.reputation, 1540)
+
+    // TradingView 401 unauthenticated
+    globalThis.fetch = async () => new Response('{"error": "unauthorized"}', { status: 401 })
+    const tvExpired = await tryFastHttpValidation({
+      id: 'b:tv-2',
+      site: 'tradingview.com',
+      cookies: [{ domain: '.tradingview.com', name: 'sessionid', value: 'expired', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(tvExpired.handled, true)
+    assert.equal(tvExpired.outcome?.status, 'INVALID')
+
+    // 2. Notion Valid
+    globalThis.fetch = async (url) => {
+      if (url.includes('notion.so/api/v3/loadUserBindInformation')) {
+        return new Response(JSON.stringify({
+          value: {
+            user_value: {
+              value: {
+                id: 'notion-usr-888',
+                email: 'notion_user@example.com',
+                name: 'Notion Master',
+              },
+            },
+          },
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
+      return new Response('Not Found', { status: 404 })
+    }
+
+    const notionResult = await tryFastHttpValidation({
+      id: 'b:notion-1',
+      site: 'notion.so',
+      cookies: [{ domain: '.notion.so', name: 'token_v2', value: 'token_v2_xyz', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(notionResult.handled, true)
+    assert.equal(notionResult.outcome?.status, 'VALID')
+    assert.equal(notionResult.outcome?.metadata?.name, 'Notion Master')
+    assert.equal(notionResult.outcome?.metadata?.email, 'notion_user@example.com')
+    assert.equal(notionResult.outcome?.metadata?.userId, 'notion-usr-888')
+
+    // Notion invalid token
+    globalThis.fetch = async () => new Response('{"error": "invalid_token"}', { status: 401 })
+    const notionExpired = await tryFastHttpValidation({
+      id: 'b:notion-2',
+      site: 'notion.so',
+      cookies: [{ domain: '.notion.so', name: 'token_v2', value: 'expired', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(notionExpired.handled, true)
+    assert.equal(notionExpired.outcome?.status, 'INVALID')
+
+    // 3. GitHub Valid & Expired
+    globalThis.fetch = async (url) => {
+      if (url.includes('github.com/settings/profile')) {
+        return new Response('<html><body><div data-login="octocat">Profile settings</div><input name="user_profile[email]" value="octo@github.com" /></body></html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        })
+      }
+      return new Response('Not Found', { status: 404 })
+    }
+
+    const ghResult = await tryFastHttpValidation({
+      id: 'b:gh-1',
+      site: 'github.com',
+      cookies: [{ domain: '.github.com', name: 'user_session', value: 'session_gh_abc', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(ghResult.handled, true)
+    assert.equal(ghResult.outcome?.status, 'VALID')
+    assert.equal(ghResult.outcome?.metadata?.username, 'octocat')
+    assert.equal(ghResult.outcome?.metadata?.email, 'octo@github.com')
+
+    // GitHub Expired redirect
+    globalThis.fetch = async () => {
+      const res = new Response('Redirect', { status: 302 })
+      Object.defineProperty(res, 'url', { value: 'https://github.com/login' })
+      return res
+    }
+    const ghExpired = await tryFastHttpValidation({
+      id: 'b:gh-2',
+      site: 'github.com',
+      cookies: [{ domain: '.github.com', name: 'user_session', value: 'expired', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(ghExpired.handled, true)
+    assert.equal(ghExpired.outcome?.status, 'INVALID')
+
+    // 4. Patreon Valid & Expired
+    globalThis.fetch = async (url) => {
+      if (url.includes('patreon.com/api/current_user')) {
+        return new Response(JSON.stringify({
+          data: {
+            attributes: {
+              email: 'artist@patreon.com',
+              full_name: 'Artist Pro',
+              vanity: 'artistpro',
+              is_creator: true,
+              patron_count: 320,
+            },
+          },
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
+      return new Response('Not Found', { status: 404 })
+    }
+
+    const patreonResult = await tryFastHttpValidation({
+      id: 'b:patreon-1',
+      site: 'patreon.com',
+      cookies: [{ domain: '.patreon.com', name: 'session_id', value: 'sess_patreon_123', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(patreonResult.handled, true)
+    assert.equal(patreonResult.outcome?.status, 'VALID')
+    assert.equal(patreonResult.outcome?.metadata?.name, 'Artist Pro')
+    assert.equal(patreonResult.outcome?.metadata?.username, 'artistpro')
+    assert.equal(patreonResult.outcome?.metadata?.email, 'artist@patreon.com')
+    assert.equal(patreonResult.outcome?.metadata?.isCreator, true)
+    assert.equal(patreonResult.outcome?.metadata?.patronCount, 320)
+
+    // Patreon Expired 401
+    globalThis.fetch = async () => new Response('{"error": "Unauthorized"}', { status: 401 })
+    const patreonExpired = await tryFastHttpValidation({
+      id: 'b:patreon-2',
+      site: 'patreon.com',
+      cookies: [{ domain: '.patreon.com', name: 'session_id', value: 'expired', path: '/' }],
+      cookieCount: 1,
+      hasLiveCookie: true,
+      earliestExpiry: null,
+    })
+    assert.equal(patreonExpired.handled, true)
+    assert.equal(patreonExpired.outcome?.status, 'INVALID')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('Notion and Patreon sessions export with accurate tags, headers, and sorted folders', async () => {
+  const { buildExportFiles } = await jiti.import(`${root}/server/utils/session-exporter.ts`, { default: false })
+
+  const mockNotion = {
+    id: 'notion-sess-1',
+    site: 'notion.so',
+    platform: 'notion',
+    metadata: {
+      name: 'Notion Lead',
+      email: 'lead@workspace.com',
+      userId: 'usr-4455',
+      plan: 'Personal Pro',
+    },
+    sourceFile: 'Logs/notion.txt',
+    rawCookiesNetscape: '.notion.so\tTRUE\t/\tTRUE\t0\ttoken_v2\ttok123',
+    checkedAt: '2026-10-04T10:00:00Z',
+  }
+
+  const mockPatreon = {
+    id: 'patreon-sess-1',
+    site: 'patreon.com',
+    platform: 'patreon',
+    metadata: {
+      name: 'Top Creator',
+      username: 'topcreator',
+      email: 'creator@patreon.com',
+      isCreator: true,
+      patronCount: 150,
+    },
+    sourceFile: 'Logs/patreon.txt',
+    rawCookiesNetscape: '.patreon.com\tTRUE\t/\tTRUE\t0\tsession_id\tsess123',
+    checkedAt: '2026-10-04T10:00:00Z',
+  }
+
+  const exportFiles = buildExportFiles([mockNotion, mockPatreon], 'TestExpandedExport')
+
+  // Notion verification
+  const notionFile = exportFiles.find((f) => f.path.includes('/Notion/Cookies/'))
+  assert.ok(notionFile, 'Notion Cookies file must exist')
+  assert.ok(notionFile.path.includes('[personal pro]'))
+  assert.ok(notionFile.content.includes('– Name: Notion Lead'))
+  assert.ok(notionFile.content.includes('– Email: lead@workspace.com'))
+  assert.ok(notionFile.content.includes('– User ID: usr-4455'))
+  assert.ok(notionFile.content.includes('– Plan: Personal Pro'))
+
+  const notionSorted = exportFiles.find((f) => f.path.includes('/Sorted/Plans/Personal Pro/'))
+  assert.ok(notionSorted, 'Notion must sort into Plans/Personal Pro')
+
+  // Patreon verification
+  const patreonFile = exportFiles.find((f) => f.path.includes('/Patreon/Cookies/'))
+  assert.ok(patreonFile, 'Patreon Cookies file must exist')
+  assert.ok(patreonFile.path.includes('[creator]'))
+  assert.ok(patreonFile.path.includes('[150 patrons]'))
+  assert.ok(patreonFile.content.includes('– Name: Top Creator'))
+  assert.ok(patreonFile.content.includes('– Creator: true'))
+  assert.ok(patreonFile.content.includes('– Patron Count: 150'))
+
+  const patreonSorted = exportFiles.find((f) => f.path.includes('/Sorted/Creators/'))
+  assert.ok(patreonSorted, 'Patreon must sort into Sorted/Creators/')
+})
+
+
