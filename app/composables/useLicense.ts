@@ -25,7 +25,9 @@ const showLicenseModal = ref(false)
 function getLicenseServerUrl(): string {
   if (import.meta.client) {
     const custom = localStorage.getItem('cookie_validator_server_url')
-    if (custom && custom.trim()) return custom.trim().replace(/\/+$/, '')
+    if (custom && custom.trim() && !custom.includes('localhost:3001')) {
+      return custom.trim().replace(/\/+$/, '')
+    }
   }
   const config = useRuntimeConfig()
   const configured = (config.public?.licenseServerUrl as string) || ''
