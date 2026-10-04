@@ -94,7 +94,7 @@
             </div>
             <div>
               <span class="text-muted/70">Server:</span>
-              <strong class="ml-1 text-forest font-mono truncate block text-[10px]" :title="customServerUrl || 'http://localhost:3001'">{{ customServerUrl || 'http://localhost:3001' }}</strong>
+              <strong class="ml-1 text-forest font-mono truncate block text-[10px]" :title="customServerUrl || 'https://key-dashboard-rouge.vercel.app'">{{ customServerUrl || 'https://key-dashboard-rouge.vercel.app' }}</strong>
             </div>
           </div>
         </div>
@@ -223,17 +223,17 @@
             </div>
             <div v-if="!showServerConfig" class="mt-1 font-mono text-xs font-semibold text-forest truncate flex items-center gap-1.5">
               <span class="inline-block size-2 rounded-full bg-emerald-500"></span>
-              <span>{{ customServerUrl || 'http://localhost:3001' }}</span>
+              <span>{{ customServerUrl || 'https://key-dashboard-rouge.vercel.app' }}</span>
             </div>
             <div v-else class="mt-2 space-y-1.5">
               <input
                 v-model="customServerUrl"
                 type="url"
-                placeholder="http://localhost:3001"
+                placeholder="https://key-dashboard-rouge.vercel.app"
                 class="w-full rounded-lg border border-line bg-cream px-3 py-1.5 font-mono text-[11px] text-forest placeholder:text-muted/60 focus:border-green focus:outline-none"
               />
               <p class="text-[10px] text-muted">
-                Connects to your license portal (e.g. <code>http://localhost:3001</code> or your Vercel URL) to register your hardware ID.
+                Connects to your license portal (e.g. <code>https://key-dashboard-rouge.vercel.app</code>) to register your hardware ID.
               </p>
             </div>
           </div>
