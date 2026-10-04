@@ -31,8 +31,8 @@ function getLicenseServerUrl(): string {
   const configured = (config.public?.licenseServerUrl as string) || ''
   if (configured && configured.trim()) return configured.trim().replace(/\/+$/, '')
 
-  // Default to localhost:3001 for local development
-  return 'http://localhost:3001'
+  // Default to live Vercel license server
+  return 'https://key-dashboard-rouge.vercel.app'
 }
 
 
