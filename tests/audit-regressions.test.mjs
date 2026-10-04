@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { createJiti } from 'jiti'
@@ -1716,6 +1716,8 @@ test('streamFolderBundles yields bundles progressively with backpressure over mu
 
   assert.equal(bundles.length, 3, 'Must produce 3 bundles across all subdirectories')
   assert.equal(bundles.every((b) => b.site === 'spotify.com'), true)
+  const rootName = basename(rootDir)
+  assert.equal(bundles.every((b) => b.folderName === rootName), true, 'All bundles across subdirectories must be assigned the root imported folder name')
 })
 
 test('Windows path compatibility and security normalizations operate accurately across platforms', async () => {

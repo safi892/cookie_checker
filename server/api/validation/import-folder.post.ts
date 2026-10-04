@@ -26,6 +26,7 @@ function resolveDomainsForPlatforms(platforms: string[]): string[] {
 export default defineEventHandler(async (event): Promise<ValidationRunResponse> => {
   const body = await readBody<{
     dirPath?: string
+    folderName?: string
     concurrency?: number
     checkedAt?: number
     cleanNoise?: boolean
@@ -69,6 +70,7 @@ export default defineEventHandler(async (event): Promise<ValidationRunResponse> 
     (diagnostic) => emitFrame(job, { kind: 'diagnostic', diagnostic }),
     undefined,
     {
+      folderName: typeof body?.folderName === 'string' && body.folderName.trim() ? body.folderName.trim() : undefined,
       targetDomains: resolvedTargetDomains.length > 0 ? resolvedTargetDomains : undefined,
       onlyTestable: body?.onlyTestable === true,
       cleanNoise: body?.cleanNoise === true,

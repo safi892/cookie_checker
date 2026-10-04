@@ -618,14 +618,18 @@ function getSessionCountry(s: ValidatedSession): { code: string; name: string } 
     return { code: trimmed.slice(0, 2), name: rawCode }
   }
 
-  // Fallback: check folder name or source file prefix (e.g. "IN_WpeMa_...", "BD_aAOEY_...", "DE_CvUah_...")
-  const folderOrFile = (s.folderName || extractFolderName(s.sourceFile) || s.sourceFile || '').trim()
-  const targetName = folderOrFile.split(/[/\\]/)[0] || ''
-  const prefixMatch = targetName.match(/^([A-Z]{2})_/i)
-  if (prefixMatch && prefixMatch[1]) {
-    const code = prefixMatch[1].toUpperCase()
-    if (countryNames.has(code)) {
-      return { code, name: countryNames.get(code) || code }
+  // Fallback: check source file path segments or folder name (e.g. "IN_WpeMa_...", "BD_aAOEY_...", "DE_CvUah_...")
+  const candidateStrings = [s.sourceFile, s.folderName, extractFolderName(s.sourceFile)].filter(Boolean) as string[]
+  for (const str of candidateStrings) {
+    const parts = str.split(/[/\\]/).filter(Boolean)
+    for (const part of parts) {
+      const match = part.trim().match(/^([A-Z]{2})_/i)
+      if (match && match[1]) {
+        const code = match[1].toUpperCase()
+        if (countryNames.has(code)) {
+          return { code, name: countryNames.get(code) || code }
+        }
+      }
     }
   }
 

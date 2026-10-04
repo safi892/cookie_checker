@@ -23,6 +23,7 @@ export const DEFAULT_PLATFORM_DOMAINS: string[] = [
 ]
 
 export interface FolderStreamOptions {
+  folderName?: string
   targetDomains?: string[]
   platforms?: string[]
   cleanNoise?: boolean
@@ -115,7 +116,8 @@ export async function* streamFolderBundles(
   options?: FolderStreamOptions,
 ): AsyncGenerator<SessionBundle> {
   const root = await assertReadableFolder(directory)
-  const folderName = basename(root)
+  const normalizedRoot = root.replace(/[/\\]+$/, '')
+  const folderName = options?.folderName?.trim() || basename(normalizedRoot) || 'Imported Folder'
 
   const progress: FolderImportProgress = {
     filesProcessed: 0,
@@ -212,7 +214,7 @@ export async function* streamFolderBundles(
             continue
           }
         }
-        if (!bundle.folderName && folderName) {
+        if (folderName) {
           bundle.folderName = folderName
         }
         createdThisFile++
