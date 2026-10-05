@@ -109,9 +109,9 @@ export class DomainRateLimiter {
    */
   reportRateLimit(domain: string, cooldownSeconds = 12): void {
     const key = this.normalizeDomain(domain)
-    const currentBackoff = this.backoffUntil.get(key) || 0
     const now = Date.now()
-    const newBackoff = Math.max(currentBackoff, now) + cooldownSeconds * 1000
+    // Cooldown relative to now; avoids compounding freezes when multiple parallel workers hit 429
+    const newBackoff = now + cooldownSeconds * 1000
     this.backoffUntil.set(key, newBackoff)
   }
 

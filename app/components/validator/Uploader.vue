@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProxyManagerModal from '~/components/proxy/ProxyManagerModal.vue'
+
 const {
   files,
   issues,
@@ -12,12 +14,57 @@ const {
   checkedAt,
 } = useCookieAnalysis()
 const { clearCurrentRun, running: validating, startJob, validate, concurrency, proxyUrl, maxPerDomain } = useCookieValidation()
+const { activeProxyUrls, poolEnabled } = useProxyPool()
 
 const isTauri = ref(false)
+const showProxyModal = ref(false)
+const showProxyWarningDialog = ref(false)
+const pendingScanPath = ref('')
+const dontShowProxyWarningAgain = ref(false)
+
+const hasActiveProxy = computed(() => {
+  return (poolEnabled.value && activeProxyUrls.value.length > 0) || Boolean(proxyUrl.value?.trim())
+})
+
+const proxyStatusSummary = computed(() => {
+  if (poolEnabled.value && activeProxyUrls.value.length > 0) {
+    return `${activeProxyUrls.value.length} rotating proxies active`
+  }
+  if (proxyUrl.value?.trim()) {
+    return '1 outbound proxy active'
+  }
+  return 'No proxy configured (Direct IP)'
+})
 
 onMounted(() => {
   isTauri.value = typeof window !== 'undefined' && !!(window as any).__TAURI_INTERNALS__
+  if (import.meta.client && localStorage.getItem('cc:dismissProxyFolderWarning') === 'true') {
+    dontShowProxyWarningAgain.value = true
+  }
 })
+
+function onToggleDismissWarning() {
+  if (import.meta.client) {
+    if (dontShowProxyWarningAgain.value) {
+      localStorage.setItem('cc:dismissProxyFolderWarning', 'true')
+    } else {
+      localStorage.removeItem('cc:dismissProxyFolderWarning')
+    }
+  }
+}
+
+function confirmScanDirect() {
+  showProxyWarningDialog.value = false
+  const target = pendingScanPath.value || customPath.value.trim()
+  if (target) {
+    scanPath(target)
+  }
+}
+
+function openProxyConfigFromWarning() {
+  showProxyWarningDialog.value = false
+  showProxyModal.value = true
+}
 
 const customPath = ref('')
 const lastScannedPath = ref('')
@@ -50,6 +97,13 @@ async function pickFolderTauri() {
     if (!selected) return
     const dirPath = cleanPath(String(selected))
     customPath.value = dirPath
+
+    if (!hasActiveProxy.value && !dontShowProxyWarningAgain.value) {
+      pendingScanPath.value = dirPath
+      showProxyWarningDialog.value = true
+      return
+    }
+
     await scanPath(dirPath)
   } catch (err) {
     console.error('Tauri Folder Pick failed:', err)
@@ -72,6 +126,13 @@ async function handlePathScan() {
 
   const cleaned = cleanPath(raw)
   customPath.value = cleaned
+
+  if (!hasActiveProxy.value && !dontShowProxyWarningAgain.value) {
+    pendingScanPath.value = cleaned
+    showProxyWarningDialog.value = true
+    return
+  }
+
   await scanPath(cleaned)
 }
 
@@ -87,7 +148,6 @@ async function scanPath(dirPath: string) {
   lastScannedPath.value = dirPath
   scanStatusText.value = 'Starting zero-copy folder streaming validation...'
   try {
-    const { activeProxyUrls, poolEnabled } = useProxyPool()
     const { filterEnabled, activeDomains } = usePlatformFilter()
     const poolPayload = poolEnabled.value && activeProxyUrls.value.length > 0 ? activeProxyUrls.value : undefined
     const singleProxy = !poolPayload && proxyUrl.value ? proxyUrl.value : undefined
@@ -193,6 +253,50 @@ function clearLoadedFiles() {
         </button>
       </div>
 
+      <!-- Proxy Status & Performance Reminder Banner -->
+      <div
+        v-if="!hasActiveProxy"
+        class="mt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-field border border-amber-300 bg-amber-50/90 dark:bg-amber-950/20 px-3.5 py-2.5 text-[12px] text-amber-900 dark:text-amber-200 shadow-xs"
+      >
+        <div class="flex items-start sm:items-center gap-2">
+          <IconShieldAlert :size="16" class="text-amber-600 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          <div>
+            <span class="font-bold text-amber-950 dark:text-amber-100">Speed &amp; Anti-Ban Reminder:</span>
+            <span class="ml-1 text-amber-900/90 dark:text-amber-200/90 leading-tight">
+              No proxy or IP pool is active. Running large folders on a single direct IP will be slower and risk rate limits (HTTP 429).
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-field bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-amber-700 transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+          @click="showProxyModal = true"
+        >
+          <IconGlobe :size="12" />
+          <span>Setup Proxies / IPs</span>
+        </button>
+      </div>
+
+      <div
+        v-else
+        class="mt-3.5 flex items-center justify-between gap-2 rounded-field border border-green/20 bg-ok-tile/60 px-3.5 py-2 text-[12px] text-forest shadow-xs"
+      >
+        <div class="flex items-center gap-2">
+          <IconShield :size="15" class="text-green shrink-0" aria-hidden="true" />
+          <span class="font-medium text-forest">
+            <strong class="font-bold text-green">Proxy Protection Active:</strong>
+            {{ proxyStatusSummary }} · High-speed parallel checking enabled
+          </span>
+        </div>
+        <button
+          type="button"
+          class="text-[11px] font-bold text-green hover:underline cursor-pointer shrink-0"
+          @click="showProxyModal = true"
+        >
+          Manage
+        </button>
+      </div>
+
       <!-- Live Progress Bar Card -->
       <div v-if="analyzing" class="mt-4 overflow-hidden rounded-field border border-green/30 bg-ok-tile/60 p-3.5">
         <div class="flex items-center justify-between text-[12px] font-semibold text-forest">
@@ -268,5 +372,106 @@ function clearLoadedFiles() {
     <p v-if="issues.length" class="mt-2 text-[11px] font-semibold text-warn">
       {{ issues.length.toLocaleString() }} import diagnostic{{ issues.length === 1 ? '' : 's' }} recorded; cookie contents are hidden.
     </p>
+
+    <!-- Proxy Warning Dialog Before Large Folder Scan -->
+    <Teleport to="body">
+      <div
+        v-if="showProxyWarningDialog"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="proxy-warning-title"
+      >
+        <div class="w-full max-w-lg overflow-hidden rounded-panel border border-amber-300/80 bg-panel shadow-2xl text-left">
+          <!-- Header -->
+          <div class="flex items-center justify-between border-b border-amber-200/60 bg-amber-500/10 px-5 py-4">
+            <div class="flex items-center gap-2.5">
+              <div class="grid size-9 place-items-center rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/20">
+                <IconShieldAlert :size="20" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 id="proxy-warning-title" class="text-[15px] font-bold text-forest">
+                  No Outbound Proxy Configured
+                </h3>
+                <p class="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                  Direct IP Warning · Slower scan speeds &amp; 429 rate limit risk
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="rounded-field border border-line bg-cream p-1.5 text-muted transition-colors hover:bg-sand hover:text-forest cursor-pointer"
+              aria-label="Close dialog"
+              @click="showProxyWarningDialog = false"
+            >
+              <IconX :size="16" aria-hidden="true" />
+            </button>
+          </div>
+
+          <!-- Body Content -->
+          <div class="p-5 space-y-3.5 text-[13px] text-body leading-relaxed">
+            <p>
+              You are about to scan a folder on your <strong>direct home/server IP</strong>.
+            </p>
+            <div class="rounded-field bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 p-3 text-[12px] text-amber-900 dark:text-amber-200 space-y-1.5">
+              <div class="flex items-start gap-2">
+                <IconAlertTriangle :size="16" class="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong>Why does this matter?</strong>
+                  <p class="mt-0.5 leading-normal">
+                    When scanning thousands of accounts without rotating proxies, services like <em>Netflix, Steam, Spotify, and YouTube</em> will quickly rate-limit (HTTP 429) or block your direct IP, forcing threads to stall or fall back to slow browser checks.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-[12px] text-forest font-medium">
+              <IconZap :size="15" class="text-green shrink-0" />
+              <span>
+                Adding a <strong>rotating proxy pool</strong> unlocks maximum parallel speed (40+ threads) without stalls.
+              </span>
+            </div>
+
+            <!-- "Don't show again" toggle -->
+            <label class="flex items-center gap-2 pt-2 border-t border-line text-[12px] text-muted cursor-pointer select-none">
+              <input
+                v-model="dontShowProxyWarningAgain"
+                type="checkbox"
+                class="size-4 rounded border-line text-green focus:ring-green"
+                @change="onToggleDismissWarning"
+              >
+              <span>Don't show this warning again for folder scans</span>
+            </label>
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 border-t border-line bg-cream/40 px-5 py-3.5">
+            <button
+              type="button"
+              class="w-full sm:w-auto px-4 py-2 rounded-field border border-line bg-cream text-[12px] font-semibold text-muted hover:text-forest hover:bg-sand transition-colors cursor-pointer"
+              @click="confirmScanDirect"
+            >
+              Continue on Direct IP (Slower)
+            </button>
+            <button
+              type="button"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-field bg-green hover:bg-forest text-[12px] font-bold text-white shadow-xs transition-colors cursor-pointer"
+              @click="openProxyConfigFromWarning"
+            >
+              <IconGlobe :size="14" />
+              <span>Setup Proxies / IPs First</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Proxy Pool Manager Modal -->
+    <Teleport to="body">
+      <ProxyManagerModal
+        v-if="showProxyModal"
+        @close="showProxyModal = false"
+      />
+    </Teleport>
   </div>
 </template>

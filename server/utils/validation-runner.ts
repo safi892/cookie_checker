@@ -134,6 +134,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
     async function processBundle(
       bundle: SessionBundle,
       assignedProxy?: NonNullable<ReturnType<typeof parseProxyUrl>> | null,
+      assignedProxyIndex = 0,
     ): Promise<void> {
       if (job.cancelled) return
       const startTime = Date.now()
@@ -208,6 +209,21 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
         const fast = await tryFastHttpValidation(bundle, assignedProxy || proxyConfig)
         if (fast.handled && fast.outcome) {
           outcome = fast.outcome
+
+          // Auto-rotation retry: If rate limited on one proxy, rotate to another proxy from the pool immediately
+          if (outcome.status === 'RATE_LIMITED' && parsedProxyPool.length > 1) {
+            const retryIndex = (assignedProxyIndex + 1) % parsedProxyPool.length
+            const retryProxy = parsedProxyPool[retryIndex]
+            try {
+              const retryFast = await tryFastHttpValidation(bundle, retryProxy)
+              if (retryFast.handled && retryFast.outcome && retryFast.outcome.status !== 'RATE_LIMITED') {
+                outcome = retryFast.outcome
+              }
+            } catch {
+              // Keep original outcome if retry throws
+            }
+          }
+
           step(bundle, 'COOKIES', 'done', `${bundle.cookieCount} cookies`)
           step(bundle, 'NAVIGATE', 'done', outcome.httpStatus ? `HTTP ${outcome.httpStatus} (Fast API)` : 'Fast API')
           step(bundle, 'AUTH', outcome.status === 'VALID' ? 'done' : 'fail', outcome.result)
@@ -224,15 +240,37 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
               (s, state, detail) => step(bundle, s, state, detail),
               { proxy: assignedProxy || proxyConfig },
             )
+            // If browser got rate limited and rotating proxy pool is active, retry once on next proxy
+            if (outcome.status === 'RATE_LIMITED' && parsedProxyPool.length > 1) {
+              const retryIndex = (assignedProxyIndex + 1) % parsedProxyPool.length
+              const retryProxy = parsedProxyPool[retryIndex]
+              try {
+                const retryOutcome = await validateBundle(
+                  bundle,
+                  profile,
+                  (s, state, detail) => step(bundle, s, state, detail),
+                  { proxy: retryProxy },
+                )
+                if (retryOutcome.status !== 'RATE_LIMITED') {
+                  outcome = retryOutcome
+                }
+              } catch {
+                // Keep original outcome
+              }
+            }
           } finally {
             domainLimiter.release(bundle.site)
           }
 
           // If rate limit or bot challenge detected in browser, trigger adaptive domain cooldown
-          if (outcome.status === 'RATE_LIMITED') {
-            domainLimiter.reportRateLimit(bundle.site, 15)
-          } else if (outcome.status === 'BLOCKED') {
-            domainLimiter.reportRateLimit(bundle.site, 10)
+          // ONLY when using a single IP/direct connection.
+          // In a rotating proxy pool, 429s are IP-specific; freezing the entire domain halts working proxies.
+          if (parsedProxyPool.length <= 1) {
+            if (outcome.status === 'RATE_LIMITED') {
+              domainLimiter.reportRateLimit(bundle.site, 10)
+            } else if (outcome.status === 'BLOCKED') {
+              domainLimiter.reportRateLimit(bundle.site, 6)
+            }
           }
         }
       } catch {
@@ -299,12 +337,15 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
         const bundle = next.value
         if (streaming) job.total++
 
+        const proxyIndex = parsedProxyPool.length > 0
+          ? (workerIndex + itemIndex) % parsedProxyPool.length
+          : 0
         const assignedProxy = parsedProxyPool.length > 0
-          ? parsedProxyPool[(workerIndex + itemIndex) % parsedProxyPool.length]
+          ? parsedProxyPool[proxyIndex]
           : proxyConfig
         itemIndex++
 
-        await processBundle(bundle, assignedProxy)
+        await processBundle(bundle, assignedProxy, proxyIndex)
       }
     }
 

@@ -1787,10 +1787,10 @@ export async function tryFastHttpValidation(
         const emailMatch = text.match(/"emailAddress":"([^"]+)"/i) || text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)
         const nameMatch = text.match(/"name":"([^"]+)"/i)
         const countryMatch = text.match(/"requestCountry":\{"id":"([^"]+)"/i) || text.match(/"country":"([^"]+)"/i)
-        const plan = planMatch ? planMatch[1] : null
-        const email = emailMatch ? emailMatch[1] : null
-        const name = nameMatch ? nameMatch[1] : null
-        const country = countryMatch ? countryMatch[1] : null
+        const plan = planMatch?.[1] ?? null
+        const email = emailMatch?.[1] ?? null
+        const name = nameMatch?.[1] ?? null
+        const country = countryMatch?.[1] ?? null
 
         return {
           handled: true,
@@ -2083,7 +2083,8 @@ export async function tryFastHttpValidation(
           finalUrl.includes('/your-account'))
       ) {
         const nameMatch = text.match(/Hello,\s*([A-Za-z0-9 _-]+)/i)
-        const name = nameMatch && !nameMatch[1].toLowerCase().includes('sign in') ? nameMatch[1].trim() : null
+        const rawName = nameMatch?.[1]?.trim()
+        const name = rawName && !rawName.toLowerCase().includes('sign in') ? rawName : null
         return {
           handled: true,
           outcome: {
@@ -2178,7 +2179,7 @@ export async function tryFastHttpValidation(
           finalUrl.includes('/home'))
       ) {
         const handleMatch = text.match(/"screen_name":"([^"]+)"/i)
-        const handle = handleMatch ? handleMatch[1] : null
+        const handle = handleMatch?.[1] ?? null
         return {
           handled: true,
           outcome: {

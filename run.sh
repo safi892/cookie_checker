@@ -59,6 +59,9 @@ else
   echo -e "${GREEN}✓ Cargo is installed: $(cargo --version)${NC}"
 fi
 
+# Ensure server resource bundle directory exists so Tauri build script never fails on clean setups
+mkdir -p .output/server && touch .output/server/.gitkeep
+
 # Run the Tauri application in development mode
 echo -e "\n${GREEN}=== Starting Tauri Desktop App ===${NC}"
 echo -e "${BLUE}Running: npm run tauri:dev${NC}\n"

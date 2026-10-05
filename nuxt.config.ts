@@ -59,5 +59,5 @@ export default defineNuxtConfig({
     typeCheck: true,
   },
 
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
 })

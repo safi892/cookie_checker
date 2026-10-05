@@ -1,21 +1,23 @@
 <script setup lang="ts">
 /**
- * Product mark: a cookie glyph in a rounded green tile plus the wordmark. Pure
- * markup so it scales crisply and needs no asset request.
+ * Product mark: professional cyber-security shield cookie emblem + wordmark.
  */
-withDefaults(defineProps<{ size?: number }>(), { size: 34 })
+withDefaults(defineProps<{ size?: number; iconOnly?: boolean }>(), {
+  size: 36,
+  iconOnly: false,
+})
 </script>
 
 <template>
-  <span class="flex items-center gap-2.5">
-    <span
-      class="grid shrink-0 place-items-center rounded-[10px] bg-linear-[135deg,var(--color-forest),var(--color-green)] text-cream"
+  <span class="flex items-center gap-2.5 select-none">
+    <img
+      src="/logo.png"
+      alt="CookieCheck Logo"
+      class="shrink-0 rounded-[10px] shadow-xs object-cover ring-1 ring-forest/15 dark:ring-green/25"
       :style="{ width: `${size}px`, height: `${size}px` }"
-      aria-hidden="true"
+      draggable="false"
     >
-      <IconCookie :size="Math.round(size * 0.56)" :stroke-width="2.1" />
-    </span>
-    <span class="leading-none">
+    <span v-if="!iconOnly" class="leading-none">
       <span class="block font-display text-[19px] font-extrabold tracking-[-0.03em] text-forest">
         CookieCheck
       </span>

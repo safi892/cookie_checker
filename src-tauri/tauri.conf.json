@@ -5,7 +5,7 @@
   "identifier": "com.cookie.extractor",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build && npm run generate",
+    "beforeBuildCommand": "npm run build",
     "devUrl": "http://localhost:3000",
     "frontendDist": "../.output/public"
   },
