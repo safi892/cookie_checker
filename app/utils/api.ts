@@ -27,14 +27,15 @@ export function isTauriEnvironment(): boolean {
  * connects directly to the local Nitro server.
  */
 export function getApiBaseUrl(): string {
-  if (typeof window !== 'undefined') {
-    // If the frontend is loaded over HTTP/HTTPS (browser or Tauri dev mode at localhost:3000),
-    // always use relative paths (empty base) so all requests are 100% same-origin without CORS issues.
-    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+  if (isTauriEnvironment()) {
+    // If running in Tauri dev mode directly at localhost:3000, keep relative
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+      window.location.port === '3000'
+    ) {
       return ''
     }
-  }
-  if (isTauriEnvironment()) {
     return 'http://127.0.0.1:3000'
   }
   return ''

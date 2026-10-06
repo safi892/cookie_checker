@@ -60,4 +60,10 @@ export default defineNuxtConfig({
   },
 
   devtools: { enabled: process.env.NODE_ENV !== 'production' },
+  nitro: {
+    prerender: {
+      routes: ['/', '/validate', '/platforms', '/history', '/200.html'],
+      crawlLinks: true,
+    },
+  },
 })
