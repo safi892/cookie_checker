@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
-import { homedir } from 'node:os'
+import { existsSync, readdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
 import puppeteer from 'puppeteer'
 // ponytail: PUPPETEER_REVISIONS is not exported from puppeteer-core root in v25+; pin chrome build ID directly.
 const PUPPETEER_REVISIONS = { chrome: '152.0.7977.54' } as const
@@ -173,9 +173,58 @@ export async function downloadChromiumIfNeeded(
 
 let cachedBrowserConfig: ResolvedBrowserConfig | null = null
 
+function searchForExecutable(dir: string, targetNames: string[], maxDepth = 4): string | null {
+  if (!existsSync(dir) || maxDepth < 0) return null
+  try {
+    const entries = readdirSync(dir, { withFileTypes: true })
+    for (const entry of entries) {
+      const fullPath = join(dir, entry.name)
+      if (entry.isFile() && targetNames.includes(entry.name.toLowerCase())) {
+        return fullPath
+      }
+      if (entry.isDirectory()) {
+        const found = searchForExecutable(fullPath, targetNames, maxDepth - 1)
+        if (found) return found
+      }
+    }
+  } catch {
+    // ignore access/permission errors
+  }
+  return null
+}
+
+export function findBundledChromium(): string | null {
+  const isWin = process.platform === 'win32'
+  const isMac = process.platform === 'darwin'
+  const targetNames = isWin
+    ? ['chrome.exe', 'chrome-headless-shell.exe', 'chromium.exe', 'msedge.exe']
+    : isMac
+      ? ['google chrome', 'chromium', 'google chrome for testing', 'chrome']
+      : ['chrome', 'chromium', 'chrome-headless-shell']
+
+  const candidateRoots = [
+    // Next to current node executable (Tauri production app directory: <app>/resources/chromium)
+    join(dirname(process.execPath), 'chromium'),
+    join(dirname(process.execPath), 'resources', 'chromium'),
+    join(dirname(process.execPath), '..', 'resources', 'chromium'),
+    // Next to process cwd (dev and root launch)
+    join(process.cwd(), 'src-tauri', 'resources', 'chromium'),
+    join(process.cwd(), 'resources', 'chromium'),
+    join(process.cwd(), '..', 'resources', 'chromium'),
+    // In user data / local cache
+    join(homedir(), '.cache', 'puppeteer'),
+  ]
+
+  for (const root of candidateRoots) {
+    const found = searchForExecutable(root, targetNames, 5)
+    if (found) return found
+  }
+  return null
+}
+
 /**
- * Resolves an installed Chromium-compatible browser binary (Edge, Chrome, Brave, Chromium).
- * On Windows, Microsoft Edge is pre-installed on 100% of Windows 10/11 machines and works
+ * Resolves an installed Chromium-compatible browser binary (Bundled, Edge, Chrome, Brave, Chromium).
+ * On Windows, Microsoft Edge and WebView2 are pre-installed on 100% of Windows 10/11 machines and work
  * seamlessly with Puppeteer.
  */
 export function resolveBrowserConfig(): ResolvedBrowserConfig {
@@ -192,7 +241,15 @@ export function resolveBrowserConfig(): ResolvedBrowserConfig {
     return cachedBrowserConfig
   }
 
-  // 2. Puppeteer's internal downloaded Chrome (if present)
+  // 2. Built-in bundled Chromium (packaged with installer)
+  const bundled = findBundledChromium()
+  if (bundled && existsSync(bundled)) {
+    console.info(`[Validator] Using built-in bundled Chromium binary: ${bundled}`)
+    cachedBrowserConfig = { executablePath: bundled }
+    return cachedBrowserConfig
+  }
+
+  // 3. Puppeteer's internal downloaded Chrome (if present)
   try {
     const defaultPath = puppeteer.executablePath() as unknown
     if (typeof defaultPath === 'string' && existsSync(defaultPath)) {
@@ -203,7 +260,7 @@ export function resolveBrowserConfig(): ResolvedBrowserConfig {
     // Puppeteer throws if not downloaded
   }
 
-  // 3. Platform-specific system browser detection
+  // 4. Platform-specific system browser detection
   const platform = process.platform
   const candidatePaths: string[] = []
 
@@ -230,6 +287,19 @@ export function resolveBrowserConfig(): ResolvedBrowserConfig {
       join(progFilesX86, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
       join(localAppData, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
     )
+
+    // Check Microsoft Edge WebView2 runtime (pre-installed on Windows for Tauri)
+    const webviewDirs = [
+      join(progFilesX86, 'Microsoft', 'EdgeWebView', 'Application'),
+      join(progFiles, 'Microsoft', 'EdgeWebView', 'Application'),
+      join(localAppData, 'Microsoft', 'EdgeWebView', 'Application'),
+    ]
+    for (const wvDir of webviewDirs) {
+      if (existsSync(wvDir)) {
+        const found = searchForExecutable(wvDir, ['msedgewebview2.exe'], 3)
+        if (found) candidatePaths.push(found)
+      }
+    }
   } else if (platform === 'darwin') {
     candidatePaths.push(
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -258,7 +328,7 @@ export function resolveBrowserConfig(): ResolvedBrowserConfig {
     }
   }
 
-  // 4. Fallback channel for Puppeteer if direct path search finds nothing
+  // 5. Fallback channel for Puppeteer if direct path search finds nothing
   if (platform === 'win32') {
     cachedBrowserConfig = { channel: 'msedge' }
   } else {
@@ -312,6 +382,10 @@ export async function getBrowser(proxy?: ProxyConfig | null): Promise<Browser> {
     launchArgs.push('--no-zygote')
   }
 
+  const tempProfile = join(tmpdir(), `cv-browser-${process.pid}-${Math.random().toString(36).slice(2, 7)}`)
+  launchArgs.push(`--user-data-dir=${tempProfile}`)
+  launchArgs.push('--no-default-browser-check')
+
   if (activeProxy?.server) {
     launchArgs.push(`--proxy-server=${activeProxy.server}`)
   }
@@ -357,32 +431,7 @@ export async function getBrowser(proxy?: ProxyConfig | null): Promise<Browser> {
         }
       }
 
-      // Check if error was caused by missing browser executable
-      const errMsg = (error instanceof Error ? error.message : String(error)).toLowerCase()
-      const isMissingBrowser =
-        errMsg.includes('could not find chrome') ||
-        errMsg.includes('failed to launch') ||
-        errMsg.includes('spawn') ||
-        errMsg.includes('no such file')
-
-      if (isMissingBrowser) {
-        console.info('[Validator] Headless browser not found on system. Auto-downloading Chromium...')
-        try {
-          const downloadedPath = await downloadChromiumIfNeeded()
-          if (downloadedPath) {
-            launchOptions.executablePath = downloadedPath
-            delete launchOptions.channel
-            const retryBrowser = await puppeteer.launch(launchOptions)
-            retryBrowser.on('disconnected', () => {
-              map.delete(proxyKey)
-            })
-            return retryBrowser
-          }
-        } catch (dlErr) {
-          console.error('[Validator] Automated Chromium download failed:', dlErr)
-        }
-      }
-
+      console.warn('[Validator] Browser launch failed:', error instanceof Error ? error.message : error)
       map.delete(proxyKey)
       throw error
     })
@@ -394,8 +443,14 @@ export async function getBrowser(proxy?: ProxyConfig | null): Promise<Browser> {
 /** Whether Chromium can be launched at all — backs the validation status endpoint. */
 export async function isBrowserAvailable(): Promise<boolean> {
   try {
-    const browser = await getBrowser()
-    return !!browser
+    const config = resolveBrowserConfig()
+    if (config.executablePath && existsSync(config.executablePath)) {
+      return true
+    }
+    if (config.channel) {
+      return true
+    }
+    return false
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     console.warn('[Validator] Browser readiness check failed:', msg)

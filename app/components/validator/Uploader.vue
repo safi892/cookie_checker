@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ProxyManagerModal from '~/components/proxy/ProxyManagerModal.vue'
+import { apiFetch } from '~/utils/api'
 
 const {
   files,
@@ -152,7 +153,7 @@ async function scanPath(dirPath: string) {
     const poolPayload = poolEnabled.value && activeProxyUrls.value.length > 0 ? activeProxyUrls.value : undefined
     const singleProxy = !poolPayload && proxyUrl.value ? proxyUrl.value : undefined
 
-    const response = await $fetch<{ jobId: string }>('/api/validation/import-folder', {
+    const response = await apiFetch<{ jobId: string }>('/api/validation/import-folder', {
       method: 'POST',
       body: {
         dirPath,

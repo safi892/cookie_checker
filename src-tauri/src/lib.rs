@@ -414,18 +414,30 @@ pub mod commands {
     pub fn get_device_hwid() -> Result<String, String> {
         #[cfg(target_os = "windows")]
         {
-            let output = std::process::Command::new("powershell")
-                .args(["-NoProfile", "-Command", "(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Cryptography').MachineGuid"])
-                .output();
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+            // Direct registry query via reg.exe with CREATE_NO_WINDOW avoids flashing a PowerShell console window
+            let mut cmd = std::process::Command::new("reg");
+            cmd.args(["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"]);
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            let output = cmd.output();
 
             if let Ok(out) = output {
-                let guid = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if !guid.is_empty() {
-                    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-                    use std::hash::{Hash, Hasher};
-                    guid.hash(&mut hasher);
-                    let h = hasher.finish();
-                    return Ok(format!("WIN-{:04X}-{:04X}-{:04X}", (h >> 32) & 0xFFFF, (h >> 16) & 0xFFFF, h & 0xFFFF));
+                let text = String::from_utf8_lossy(&out.stdout);
+                for line in text.lines() {
+                    if line.contains("MachineGuid") {
+                        let parts: Vec<&str> = line.split_whitespace().collect();
+                        if let Some(guid) = parts.last() {
+                            if !guid.is_empty() {
+                                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                                use std::hash::{Hash, Hasher};
+                                guid.hash(&mut hasher);
+                                let h = hasher.finish();
+                                return Ok(format!("WIN-{:04X}-{:04X}-{:04X}", (h >> 32) & 0xFFFF, (h >> 16) & 0xFFFF, h & 0xFFFF));
+                            }
+                        }
+                    }
                 }
             }
             Ok("WIN-GENERIC-DEVICE".to_string())
@@ -491,9 +503,24 @@ fn find_node_executable() -> Option<std::path::PathBuf> {
         }
     }
     // Check if `node` is accessible via PATH
-    if let Ok(output) = std::process::Command::new("node").arg("--version").output() {
-        if output.status.success() {
-            return Some(std::path::PathBuf::from("node"));
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut check_node = std::process::Command::new("node");
+        check_node.arg("--version");
+        check_node.creation_flags(0x08000000);
+        if let Ok(output) = check_node.output() {
+            if output.status.success() {
+                return Some(std::path::PathBuf::from("node"));
+            }
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Ok(output) = std::process::Command::new("node").arg("--version").output() {
+            if output.status.success() {
+                return Some(std::path::PathBuf::from("node"));
+            }
         }
     }
     None

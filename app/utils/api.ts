@@ -51,3 +51,12 @@ export function resolveApiUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`
   return `${base}${normalized}`
 }
+
+/**
+ * Universal fetch wrapper ensuring all relative API endpoints route to the local
+ * desktop Nitro server at http://127.0.0.1:3000 in Tauri.
+ */
+export function apiFetch<T = any>(path: string, options?: any): Promise<T> {
+  return $fetch(resolveApiUrl(path), options) as Promise<T>
+}
+

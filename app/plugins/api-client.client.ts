@@ -6,22 +6,26 @@ import { isTauriEnvironment, getApiBaseUrl } from '~/utils/api'
  * When executing inside Tauri, routes all relative `/api/...` fetch requests
  * to the local Nitro server at `http://127.0.0.1:3000`.
  */
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
   if (import.meta.client && isTauriEnvironment()) {
     const apiBase = getApiBaseUrl()
     if (apiBase) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const onRequest = ({ request, options }: any) => {
+        if (typeof request === 'string' && request.startsWith('/api/')) {
+          options.baseURL = apiBase
+        }
+      }
+
+      // Configure nuxtApp.$fetch instance
+      const nuxtFetch = (nuxtApp as any).$fetch
+      if (nuxtFetch && typeof nuxtFetch.create === 'function') {
+        (nuxtApp as any).$fetch = nuxtFetch.create({ onRequest })
+      }
+
+      // Configure globalThis.$fetch instance
       const ofetchInstance = (globalThis as any).$fetch
       if (ofetchInstance && typeof ofetchInstance.create === 'function') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (globalThis as any).$fetch = ofetchInstance.create({
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onRequest({ request, options }: any) {
-            if (typeof request === 'string' && request.startsWith('/api/')) {
-              options.baseURL = apiBase
-            }
-          },
-        })
+        (globalThis as any).$fetch = ofetchInstance.create({ onRequest })
       }
     }
   }

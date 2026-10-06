@@ -1,6 +1,6 @@
 {
   "name": "cookie-session-validator",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "private": true,
   "main": "electron/main.js",

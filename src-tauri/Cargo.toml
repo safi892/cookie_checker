@@ -1,6 +1,6 @@
 [package]
 name = "cookie-extractor"
-version = "0.1.4"
+version = "0.1.5"
 description = "Cookie Session Validator Desktop"
 authors = ["You"]
 edition = "2021"

@@ -10,13 +10,6 @@ export default defineEventHandler(async (event) => {
   const autoDownload = query.autoDownload === 'true' || query.autoDownload === '1'
 
   const browserAvailable = await isBrowserAvailable()
-
-  if (!browserAvailable && autoDownload) {
-    downloadChromiumIfNeeded().catch((err) => {
-      console.warn('[Validator] Background auto-download failed:', err?.message || err)
-    })
-  }
-
   const downloadState = getBrowserDownloadState()
 
   let profiles: { hostname: string; validationUrl: string }[] = []

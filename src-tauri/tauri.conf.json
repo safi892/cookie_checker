@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Cookie Session Validator",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "identifier": "com.cookie.extractor",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -29,7 +29,7 @@
     "targets": "all",
     "resources": [
       "../.output/server/**/*",
-      "resources/*"
+      "resources/**/*"
     ],
     "icon": [
       "icons/32x32.png",

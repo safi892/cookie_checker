@@ -7,7 +7,7 @@ import type {
   ValidationRunResponse,
 } from '#shared/types/cookies'
 import type { RawCookieInput } from '#shared/utils/bundle'
-import { resolveApiUrl } from '~/utils/api'
+import { resolveApiUrl, apiFetch } from '~/utils/api'
 
 /** A terminal status is anything past the in-flight QUEUED/TESTING states. */
 function isTerminal(status: string): boolean {
@@ -69,11 +69,11 @@ export function useCookieValidation() {
     downloadState.value.error = null
 
     try {
-      await $fetch('/api/validation/download-browser', { method: 'POST' })
+      await apiFetch('/api/validation/download-browser', { method: 'POST' })
       if (pollInterval) clearInterval(pollInterval)
       pollInterval = setInterval(async () => {
         try {
-          const res = await $fetch<{ ok: boolean; state: typeof downloadState.value }>('/api/validation/download-browser')
+          const res = await apiFetch<{ ok: boolean; state: typeof downloadState.value }>('/api/validation/download-browser')
           if (res?.state) {
             downloadState.value = res.state
             if (!res.state.downloading) {
@@ -136,7 +136,7 @@ export function useCookieValidation() {
   async function loadStatus(autoDownload?: boolean): Promise<void> {
     try {
       const url = autoDownload ? '/api/validation/status?autoDownload=true' : '/api/validation/status'
-      const res = await $fetch<{
+      const res = await apiFetch<{
         browserAvailable: boolean
         downloadState?: typeof downloadState.value
         profiles: { hostname: string }[]
@@ -316,7 +316,7 @@ export function useCookieValidation() {
             if (signal.aborted) return
             // If 404, check if the job is already completed or cleaned up
             if (res.status === 404) {
-              const activeCheck = await $fetch<{ active: boolean; jobId?: string }>('/api/validation/active').catch(() => null)
+              const activeCheck = await apiFetch<{ active: boolean; jobId?: string }>('/api/validation/active').catch(() => null)
               if (!activeCheck?.active || activeCheck.jobId !== id) {
                 // Job has finished and retired
                 break
@@ -370,7 +370,7 @@ export function useCookieValidation() {
 
           // Clean end of stream chunk: check if server job is truly finished or if the connection closed prematurely
           if (!signal.aborted) {
-            const check = await $fetch<{ active: boolean; jobId?: string }>('/api/validation/active').catch(() => null)
+            const check = await apiFetch<{ active: boolean; jobId?: string }>('/api/validation/active').catch(() => null)
             if (check?.active && check.jobId === id) {
               // Server job is still running! Stream ended prematurely, reconnect immediately.
               console.warn(`Validation stream closed while job ${id} is still running. Reconnecting...`)
@@ -458,7 +458,7 @@ export function useCookieValidation() {
       const poolPayload = poolEnabled.value && activeProxyUrls.value.length > 0 ? activeProxyUrls.value : undefined
       const singleProxy = !poolPayload && proxyUrl.value ? proxyUrl.value : undefined
 
-      const res = await $fetch<ValidationRunResponse>('/api/validation/run', {
+      const res = await apiFetch<ValidationRunResponse>('/api/validation/run', {
         method: 'POST',
         body: {
           cookies: toInputs(),
@@ -490,7 +490,7 @@ export function useCookieValidation() {
   async function resume(): Promise<void> {
     if (running.value) return
     try {
-      const res = await $fetch<{ active: boolean; jobId?: string }>('/api/validation/active')
+      const res = await apiFetch<{ active: boolean; jobId?: string }>('/api/validation/active')
       if (res.active && res.jobId) {
         updates.value = {}
         steps.value = {}
@@ -522,7 +522,7 @@ export function useCookieValidation() {
       runDurationMs.value = runFinishedAt.value - runStartedAt.value
     }
     try {
-      await $fetch('/api/validation/cancel', { method: 'POST', body: { jobId: currentJobId } })
+      await apiFetch('/api/validation/cancel', { method: 'POST', body: { jobId: currentJobId } })
     } catch {
       diagnostics.value = [...diagnostics.value, {
         stage: 'validation' as const,

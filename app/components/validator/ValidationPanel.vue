@@ -129,7 +129,7 @@ function maybeAutoValidate() {
 }
 
 onMounted(async () => {
-  await loadStatus(true)
+  await loadStatus(false)
   if (!running.value) {
     await resume()
   }

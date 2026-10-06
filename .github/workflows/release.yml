@@ -129,6 +129,14 @@ jobs:
             chmod +x src-tauri/resources/node
           fi
 
+      - name: Package Built-in Chromium for Windows Desktop
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Packaging built-in Chrome for Windows Desktop installer..."
+          mkdir -p src-tauri/resources/chromium
+          npx @puppeteer/browsers install chrome@stable --platform win64 --path src-tauri/resources/chromium || echo "Puppeteer browser download warning (fallback to Edge)"
+
       - name: Determine release tag
         id: tag_info
         shell: bash
@@ -146,6 +154,7 @@ jobs:
         with:
           tagName: ${{ steps.tag_info.outputs.tag }}
           releaseName: 'Cookie Session Validator ${{ steps.tag_info.outputs.tag }}'
+          args: ${{ matrix.platform == 'ubuntu-22.04' && '--bundles deb' || '' }}
           releaseBody: |
             ## Cookie Session Validator ${{ steps.tag_info.outputs.tag }}
 
@@ -154,9 +163,9 @@ jobs:
             ### Download
             | Platform | File |
             |---|---|
-            | **Windows** | `.exe` (NSIS installer) or `.msi` |
+            | **Windows** | `.exe` (NSIS installer with built-in runtime) or `.msi` |
             | **macOS** | `.dmg` (Universal — Apple Silicon & Intel) |
-            | **Linux** | `.AppImage` (portable) or `.deb` (Debian/Ubuntu) |
+            | **Linux** | `.deb` (Debian/Ubuntu) |
 
             > **First run on macOS:** Right-click → Open if Gatekeeper blocks the app.
             > **First run on Windows:** Click "More info" → "Run anyway" if SmartScreen appears.
