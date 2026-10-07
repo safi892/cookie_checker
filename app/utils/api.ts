@@ -52,6 +52,78 @@ export function resolveApiUrl(path: string): string {
   return `${base}${normalized}`
 }
 
+export interface BackendDiagnosticStatus {
+  is_running: boolean
+  is_alive: boolean
+  port: number
+  node_path?: string
+  server_script?: string
+  app_data_dir: string
+  pid?: number
+  exit_code?: number
+  error_message?: string
+  logs: string[]
+}
+
+/**
+ * Queries native Tauri IPC for backend engine lifecycle status and diagnostic logs.
+ */
+export async function getBackendStatus(): Promise<BackendDiagnosticStatus | null> {
+  if (!isTauriEnvironment()) {
+    return {
+      is_running: true,
+      is_alive: true,
+      port: 3000,
+      app_data_dir: '',
+      logs: [],
+    }
+  }
+  try {
+    const { invoke } = await import('@tauri-apps/api/core')
+    return await invoke<BackendDiagnosticStatus>('get_backend_status')
+  } catch (err) {
+    console.warn('Failed to query backend status via Tauri IPC:', err)
+    return null
+  }
+}
+
+/**
+ * Waits for the local backend engine to be alive and accepting requests.
+ */
+export async function waitForBackendReady(maxWaitMs = 15000): Promise<boolean> {
+  if (!isTauriEnvironment()) return true
+
+  const start = Date.now()
+  const pingUrl = resolveApiUrl('/api/health/ping')
+
+  while (Date.now() - start < maxWaitMs) {
+    try {
+      const res = await $fetch<{ ok: boolean }>(pingUrl, {
+        timeout: 1500,
+        headers: {
+          'Cache-Control': 'no-cache',
+        },
+      })
+      if (res?.ok) return true
+    } catch {
+      // Check native status to see if the process already crashed
+      const status = await getBackendStatus()
+      if (status?.error_message) {
+        throw new Error(`Local engine failed: ${status.error_message}`)
+      }
+    }
+    await new Promise((r) => setTimeout(r, 600))
+  }
+
+  // Final check
+  try {
+    const res = await $fetch<{ ok: boolean }>(pingUrl, { timeout: 1500 })
+    return Boolean(res?.ok)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Universal fetch wrapper ensuring all relative API endpoints route to the local
  * desktop Nitro server at http://127.0.0.1:3000 in Tauri.
@@ -63,9 +135,11 @@ export async function apiFetch<T = any>(path: string, options?: any): Promise<T>
     return $fetch(url, options) as Promise<T>
   }
 
-  // In Tauri desktop webviews, retry briefly if the local backend server is still binding port 3000
+  // In Tauri desktop webviews, retry if the local backend server is still binding port 3000
   let lastErr: any = null
-  for (let attempt = 0; attempt < 5; attempt++) {
+  const maxAttempts = 8
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       return (await $fetch(url, options)) as T
     } catch (err: any) {
@@ -77,13 +151,28 @@ export async function apiFetch<T = any>(path: string, options?: any): Promise<T>
         msg.includes('ECONNREFUSED') ||
         err?.name === 'TypeError'
 
-      if (isConnectionIssue && attempt < 4) {
-        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+      if (isConnectionIssue && attempt < maxAttempts - 1) {
+        // Query backend status to detect fast crashes
+        const diag = await getBackendStatus()
+        if (diag?.error_message) {
+          throw new Error(`Local validation engine failed: ${diag.error_message}`)
+        }
+        await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)))
         continue
       }
-      throw err
+      break
     }
   }
+
+  // Enrich connection failure message with diagnostic info
+  const diag = await getBackendStatus()
+  if (diag?.error_message) {
+    throw new Error(`Engine error: ${diag.error_message}`)
+  }
+  if (diag && !diag.is_alive) {
+    const logLocation = diag.app_data_dir ? ` (${diag.app_data_dir}/backend.log)` : ''
+    throw new Error(`Validation engine on port 3000 is still starting up or unavailable${logLocation}. Please try again.`)
+  }
+
   throw lastErr
 }
-

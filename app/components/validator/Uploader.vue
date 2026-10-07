@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ProxyManagerModal from '~/components/proxy/ProxyManagerModal.vue'
-import { apiFetch } from '~/utils/api'
+import { apiFetch, waitForBackendReady, getBackendStatus } from '~/utils/api'
 
 const {
   files,
@@ -41,6 +41,9 @@ onMounted(() => {
   isTauri.value = typeof window !== 'undefined' && !!(window as any).__TAURI_INTERNALS__
   if (import.meta.client && localStorage.getItem('cc:dismissProxyFolderWarning') === 'true') {
     dontShowProxyWarningAgain.value = true
+  }
+  if (isTauri.value) {
+    waitForBackendReady(10000).catch(() => {})
   }
 })
 
@@ -147,8 +150,20 @@ async function scanPath(dirPath: string) {
   clearLoadedFiles()
   analyzing.value = true
   lastScannedPath.value = dirPath
-  scanStatusText.value = 'Starting zero-copy folder streaming validation...'
+  scanStatusText.value = 'Preparing local validation engine...'
   try {
+    if (isTauri.value) {
+      scanStatusText.value = 'Connecting to local engine...'
+      const ready = await waitForBackendReady(15000)
+      if (!ready) {
+        const diag = await getBackendStatus()
+        if (diag?.error_message) {
+          throw new Error(`Engine startup error: ${diag.error_message}`)
+        }
+        throw new Error('Local validation engine is still initializing. Please wait a few seconds and try again.')
+      }
+    }
+    scanStatusText.value = 'Starting zero-copy folder streaming validation...'
     const { filterEnabled, activeDomains } = usePlatformFilter()
     const poolPayload = poolEnabled.value && activeProxyUrls.value.length > 0 ? activeProxyUrls.value : undefined
     const singleProxy = !poolPayload && proxyUrl.value ? proxyUrl.value : undefined

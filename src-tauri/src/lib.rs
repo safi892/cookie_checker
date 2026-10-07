@@ -473,6 +473,74 @@ pub mod commands {
             Ok("LIN-GENERIC-DEVICE".to_string())
         }
     }
+
+    #[tauri::command]
+    pub fn get_backend_status(
+        diagnostics: tauri::State<'_, ServerDiagnostics>,
+    ) -> Result<BackendStatus, String> {
+        let lock = diagnostics.0.read().map_err(|e| e.to_string())?;
+        Ok(lock.clone())
+    }
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct BackendStatus {
+    pub is_running: bool,
+    pub is_alive: bool,
+    pub port: u16,
+    pub node_path: Option<String>,
+    pub server_script: Option<String>,
+    pub app_data_dir: String,
+    pub pid: Option<u32>,
+    pub exit_code: Option<i32>,
+    pub error_message: Option<String>,
+    pub logs: Vec<String>,
+}
+
+impl Default for BackendStatus {
+    fn default() -> Self {
+        Self {
+            is_running: false,
+            is_alive: false,
+            port: 3000,
+            node_path: None,
+            server_script: None,
+            app_data_dir: String::new(),
+            pid: None,
+            exit_code: None,
+            error_message: None,
+            logs: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct ServerDiagnostics(pub std::sync::Arc<std::sync::RwLock<BackendStatus>>);
+
+impl Default for ServerDiagnostics {
+    fn default() -> Self {
+        Self(std::sync::Arc::new(std::sync::RwLock::new(BackendStatus::default())))
+    }
+}
+
+fn log_server_event(diag: &ServerDiagnostics, app_data_dir: &std::path::Path, msg: &str) {
+    println!("[Server] {}", msg);
+    let log_file = app_data_dir.join("app.log");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let line = format!("[{}] {}\n", now, msg);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(log_file) {
+        use std::io::Write;
+        let _ = f.write_all(line.as_bytes());
+    }
+    if let Ok(mut lock) = diag.0.write() {
+        if lock.logs.len() >= 50 {
+            lock.logs.remove(0);
+        }
+        lock.logs.push(msg.to_string());
+    }
 }
 
 pub struct AppServerState(pub std::sync::Mutex<Option<std::process::Child>>);
@@ -704,12 +772,14 @@ pub fn run() {
     tauri::Builder::default()
         .manage(AppServerState(std::sync::Mutex::new(None)))
         .manage(security::NativeLicenseState::default())
+        .manage(ServerDiagnostics::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             use tauri::Manager;
             let handle = app.handle().clone();
+            let diag_state = app.state::<ServerDiagnostics>().inner().clone();
 
             // Load persisted encrypted license into native memory
             let current_hwid = commands::get_device_hwid().unwrap_or_default();
@@ -722,50 +792,6 @@ pub fn run() {
             }
 
             std::thread::spawn(move || {
-                if is_server_alive(3000) {
-                    println!("[Server] Backend server is already running on port 3000.");
-                    return;
-                }
-
-                let node_exe = match find_node_executable(&handle) {
-                    Some(n) => n,
-                    None => {
-                        eprintln!("[Server] Node executable not found. Running in standalone UI mode.");
-                        return;
-                    }
-                };
-
-                let server_script = match find_server_script(&handle) {
-                    Some(s) => s,
-                    None => {
-                        eprintln!("[Server] Server script (.output/server/index.mjs) not found.");
-                        return;
-                    }
-                };
-
-                println!("[Server] Launching backend server: {:?} {:?}", node_exe, server_script);
-                let mut cmd = std::process::Command::new(&node_exe);
-                cmd.arg(&server_script);
-
-                // Run from the server directory so relative module resolutions and SQLite paths work cleanly
-                if let Some(parent) = server_script.parent() {
-                    cmd.current_dir(parent);
-                }
-
-                cmd.env("PORT", "3000");
-                cmd.env("HOST", "127.0.0.1");
-                cmd.env("NITRO_PORT", "3000");
-                cmd.env("NITRO_HOST", "127.0.0.1");
-                cmd.env("NODE_ENV", "production");
-                cmd.env("COOKIE_VALIDATOR_DESKTOP", "true");
-
-                // Check and pass bundled Chromium path if available
-                if let Some(chromium_exe) = find_bundled_chromium(&handle) {
-                    println!("[Server] Found bundled Chromium binary: {:?}", chromium_exe);
-                    cmd.env("PUPPETEER_EXECUTABLE_PATH", chromium_exe.to_string_lossy().to_string());
-                }
-
-                // Explicitly configure writable AppData directory for SQLite database
                 let app_data_dir = handle
                     .path()
                     .app_data_dir()
@@ -779,15 +805,94 @@ pub fn run() {
                         std::env::temp_dir().join("CookieSessionValidator")
                     });
                 let _ = std::fs::create_dir_all(&app_data_dir);
+
+                if let Ok(mut lock) = diag_state.0.write() {
+                    lock.app_data_dir = app_data_dir.to_string_lossy().to_string();
+                }
+
+                if is_server_alive(3000) {
+                    log_server_event(&diag_state, &app_data_dir, "Backend server is already running on port 3000.");
+                    if let Ok(mut lock) = diag_state.0.write() {
+                        lock.is_running = true;
+                        lock.is_alive = true;
+                    }
+                    return;
+                }
+
+                let node_exe = match find_node_executable(&handle) {
+                    Some(n) => {
+                        let path_str = n.to_string_lossy().to_string();
+                        log_server_event(&diag_state, &app_data_dir, &format!("Discovered node executable: {}", path_str));
+                        if let Ok(mut lock) = diag_state.0.write() {
+                            lock.node_path = Some(path_str);
+                        }
+                        n
+                    }
+                    None => {
+                        let err = "Node executable not found in bundle or system PATH.";
+                        log_server_event(&diag_state, &app_data_dir, err);
+                        if let Ok(mut lock) = diag_state.0.write() {
+                            lock.error_message = Some(err.to_string());
+                        }
+                        return;
+                    }
+                };
+
+                let server_script = match find_server_script(&handle) {
+                    Some(s) => {
+                        let path_str = s.to_string_lossy().to_string();
+                        log_server_event(&diag_state, &app_data_dir, &format!("Discovered server script: {}", path_str));
+                        if let Ok(mut lock) = diag_state.0.write() {
+                            lock.server_script = Some(path_str);
+                        }
+                        s
+                    }
+                    None => {
+                        let err = "Server script (.output/server/index.mjs) not found in bundle.";
+                        log_server_event(&diag_state, &app_data_dir, err);
+                        if let Ok(mut lock) = diag_state.0.write() {
+                            lock.error_message = Some(err.to_string());
+                        }
+                        return;
+                    }
+                };
+
+                log_server_event(&diag_state, &app_data_dir, &format!("Launching backend server: {:?} {:?}", node_exe, server_script));
+                let mut cmd = std::process::Command::new(&node_exe);
+                cmd.arg(&server_script);
+
+                // Run from the server directory so relative module resolutions and SQLite paths work cleanly
+                if let Some(parent) = server_script.parent() {
+                    cmd.current_dir(parent);
+                    let node_modules = parent.join("node_modules");
+                    if node_modules.is_dir() {
+                        cmd.env("NODE_PATH", node_modules.to_string_lossy().to_string());
+                    }
+                }
+
+                cmd.env("PORT", "3000");
+                cmd.env("HOST", "127.0.0.1");
+                cmd.env("NITRO_PORT", "3000");
+                cmd.env("NITRO_HOST", "127.0.0.1");
+                cmd.env("NODE_ENV", "production");
+                cmd.env("COOKIE_VALIDATOR_DESKTOP", "true");
+
+                // Check and pass bundled Chromium path if available
+                if let Some(chromium_exe) = find_bundled_chromium(&handle) {
+                    log_server_event(&diag_state, &app_data_dir, &format!("Found bundled Chromium binary: {:?}", chromium_exe));
+                    cmd.env("PUPPETEER_EXECUTABLE_PATH", chromium_exe.to_string_lossy().to_string());
+                }
+
+                // Explicitly configure writable AppData directory for SQLite database
                 let db_path = app_data_dir.join("cookie-validator.sqlite");
                 cmd.env("COOKIE_VALIDATOR_DB_PATH", db_path.to_string_lossy().to_string());
 
                 // Redirect stdout & stderr to log file for transparent troubleshooting
                 let log_path = app_data_dir.join("backend.log");
+                let _ = std::fs::write(&log_path, format!("[Server] Starting backend at {:?}\n", std::time::SystemTime::now()));
                 if let Ok(log_file) = std::fs::OpenOptions::new()
                     .create(true)
-                    .write(true)
-                    .truncate(true)
+                    .append(true)
                     .open(&log_path)
                 {
                     if let Ok(err_file) = log_file.try_clone() {
@@ -805,24 +910,71 @@ pub fn run() {
 
                 match cmd.spawn() {
                     Ok(child) => {
+                        let pid = child.id();
+                        log_server_event(&diag_state, &app_data_dir, &format!("Backend server spawned successfully (PID {}). Monitoring port 3000...", pid));
+
+                        if let Ok(mut lock) = diag_state.0.write() {
+                            lock.is_running = true;
+                            lock.pid = Some(pid);
+                        }
+
                         if let Some(state) = handle.try_state::<AppServerState>() {
                             if let Ok(mut lock) = state.0.lock() {
                                 *lock = Some(child);
                             }
                         }
-                        println!("[Server] Backend server spawned successfully. Waiting for port 3000...");
 
-                        // Verify that port 3000 becomes alive (up to 15 seconds)
-                        for i in 0..30 {
+                        // Verify that port 3000 becomes alive (up to 30 seconds: 60 * 500ms)
+                        for i in 0..60 {
                             std::thread::sleep(std::time::Duration::from_millis(500));
+
+                            // 1. Check if child process has terminated unexpectedly
+                            let mut exited_status = None;
+                            if let Some(state) = handle.try_state::<AppServerState>() {
+                                if let Ok(mut lock) = state.0.lock() {
+                                    if let Some(ref mut c) = *lock {
+                                        if let Ok(Some(s)) = c.try_wait() {
+                                            exited_status = Some(s);
+                                        }
+                                    }
+                                }
+                            }
+
+                            if let Some(status) = exited_status {
+                                let code = status.code().unwrap_or(-1);
+                                let mut err_details = format!("Process exited with status {}", code);
+                                if let Ok(content) = std::fs::read_to_string(&log_path) {
+                                    let lines: Vec<&str> = content.lines().collect();
+                                    let tail = lines[lines.len().saturating_sub(10)..].join("\n");
+                                    if !tail.is_empty() {
+                                        err_details = format!("Process exited (code {}):\n{}", code, tail);
+                                    }
+                                }
+                                log_server_event(&diag_state, &app_data_dir, &format!("Backend process failed: {}", err_details));
+                                if let Ok(mut lock) = diag_state.0.write() {
+                                    lock.is_running = false;
+                                    lock.exit_code = Some(code);
+                                    lock.error_message = Some(err_details);
+                                }
+                                break;
+                            }
+
+                            // 2. Check if server port 3000 is accepting connections
                             if is_server_alive(3000) {
-                                println!("[Server] Backend server is verified healthy on port 3000 after {}ms.", (i + 1) * 500);
+                                log_server_event(&diag_state, &app_data_dir, &format!("Backend server verified healthy on port 3000 after {}ms.", (i + 1) * 500));
+                                if let Ok(mut lock) = diag_state.0.write() {
+                                    lock.is_alive = true;
+                                }
                                 break;
                             }
                         }
                     }
                     Err(e) => {
-                        eprintln!("[Server] Failed to spawn backend server: {}", e);
+                        let err = format!("Failed to spawn backend server: {}", e);
+                        log_server_event(&diag_state, &app_data_dir, &err);
+                        if let Ok(mut lock) = diag_state.0.write() {
+                            lock.error_message = Some(err);
+                        }
                     }
                 }
             });
@@ -848,7 +1000,8 @@ pub fn run() {
             commands::get_device_hwid,
             commands::set_native_license,
             commands::get_native_license_status,
-            commands::clear_native_license
+            commands::clear_native_license,
+            commands::get_backend_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

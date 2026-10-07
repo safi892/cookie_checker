@@ -65,5 +65,18 @@ export default defineNuxtConfig({
       routes: ['/', '/validate', '/platforms', '/history', '/200.html'],
       crawlLinks: true,
     },
+    routeRules: {
+      '/api/**': {
+        cors: true,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, DELETE, PATCH, OPTIONS',
+          'Access-Control-Allow-Headers': '*',
+          'Access-Control-Expose-Headers': '*',
+          'Access-Control-Allow-Private-Network': 'true',
+          'Access-Control-Max-Age': '86400',
+        },
+      },
+    },
   },
 })

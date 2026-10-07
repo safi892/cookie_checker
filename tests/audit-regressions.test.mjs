@@ -2245,4 +2245,34 @@ test('job store sliding window caps statuses and tracks rolling done/valid count
   assert.equal(job.validCount, 150)
 })
 
+test('CORS middleware and health ping support Private Network Access (PNA) for desktop webview', async () => {
+  const responseHeaders = {}
+  let responseStatus = 200
+
+  globalThis.defineEventHandler = (fn) => fn
+  globalThis.setResponseHeaders = (_evt, headers) => {
+    Object.assign(responseHeaders, headers)
+  }
+  globalThis.getMethod = (evt) => evt.method || 'GET'
+  globalThis.setResponseStatus = (_evt, status) => {
+    responseStatus = status
+  }
+
+  const corsModule = await jiti.import(`${root}/server/middleware/cors.ts`)
+  const corsHandler = corsModule.default
+  const pingModule = await jiti.import(`${root}/server/api/health/ping.get.ts`)
+  const pingHandler = pingModule.default
+
+  const res = corsHandler({ method: 'OPTIONS' })
+
+  assert.equal(responseHeaders['Access-Control-Allow-Private-Network'], 'true')
+  assert.equal(responseHeaders['Access-Control-Allow-Origin'], '*')
+  assert.equal(responseStatus, 204)
+
+  const pingResult = pingHandler()
+  assert.equal(pingResult.ok, true)
+  assert.equal(pingResult.app, 'cookie-session-validator')
+})
+
+
 
