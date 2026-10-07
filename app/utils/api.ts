@@ -55,8 +55,35 @@ export function resolveApiUrl(path: string): string {
 /**
  * Universal fetch wrapper ensuring all relative API endpoints route to the local
  * desktop Nitro server at http://127.0.0.1:3000 in Tauri.
+ * Includes warm-up connection retries with backoff during desktop backend startup.
  */
-export function apiFetch<T = any>(path: string, options?: any): Promise<T> {
-  return $fetch(resolveApiUrl(path), options) as Promise<T>
+export async function apiFetch<T = any>(path: string, options?: any): Promise<T> {
+  const url = resolveApiUrl(path)
+  if (!isTauriEnvironment() || !url.startsWith('http')) {
+    return $fetch(url, options) as Promise<T>
+  }
+
+  // In Tauri desktop webviews, retry briefly if the local backend server is still binding port 3000
+  let lastErr: any = null
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return (await $fetch(url, options)) as T
+    } catch (err: any) {
+      lastErr = err
+      const msg = String(err?.message || err)
+      const isConnectionIssue =
+        msg.includes('Failed to fetch') ||
+        msg.includes('NetworkError') ||
+        msg.includes('ECONNREFUSED') ||
+        err?.name === 'TypeError'
+
+      if (isConnectionIssue && attempt < 4) {
+        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+        continue
+      }
+      throw err
+    }
+  }
+  throw lastErr
 }
 

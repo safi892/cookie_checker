@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3'
 import { dirname, resolve } from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
@@ -65,20 +66,49 @@ declare global {
 }
 
 function dbPath(): string {
-  try {
-    const { db } = useRuntimeConfig()
-    return resolve(process.cwd(), db?.path || '.data/cookie-validator.sqlite')
-  } catch {
+  // 1. Explicit environment variable override from Tauri desktop launcher
+  if (process.env.COOKIE_VALIDATOR_DB_PATH) {
+    return resolve(process.env.COOKIE_VALIDATOR_DB_PATH)
+  }
+
+  // 2. If running in local dev mode (package.json and src-tauri exist in cwd), use local .data
+  const devPkg = resolve(process.cwd(), 'package.json')
+  const devTauri = resolve(process.cwd(), 'src-tauri')
+  if (existsSync(devPkg) && existsSync(devTauri)) {
     return resolve(process.cwd(), '.data/cookie-validator.sqlite')
   }
+
+  // 3. In production desktop mode, store in user's OS AppData folder (guaranteed writable)
+  const appDataRoot =
+    process.env.APPDATA ||
+    (process.platform === 'darwin'
+      ? resolve(homedir(), 'Library/Application Support')
+      : resolve(homedir(), '.config'))
+  const appDir = resolve(appDataRoot, 'CookieSessionValidator')
+  return resolve(appDir, 'cookie-validator.sqlite')
 }
 
 export function getDb(): Database.Database {
   if (globalThis.__cookieValidatorDb) return globalThis.__cookieValidatorDb
 
-  const file = dbPath()
-  mkdirSync(dirname(file), { recursive: true })
-  const db = new Database(file)
+  let file = dbPath()
+  try {
+    mkdirSync(dirname(file), { recursive: true })
+  } catch (err) {
+    console.warn('[DB] Failed to create db directory, falling back to temp:', err)
+    file = resolve(tmpdir(), 'cookie-validator.sqlite')
+    mkdirSync(dirname(file), { recursive: true })
+  }
+
+  let db: Database.Database
+  try {
+    db = new Database(file)
+  } catch (err) {
+    console.warn('[DB] Failed to open database at', file, 'falling back to temp:', err)
+    file = resolve(tmpdir(), 'cookie-validator.sqlite')
+    mkdirSync(dirname(file), { recursive: true })
+    db = new Database(file)
+  }
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(SCHEMA)

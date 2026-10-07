@@ -31,8 +31,9 @@ fake_test_cookie.txt
 cookies*.txt
 *.cookies.txt
 
-# Claude Code runtime lock
-.claude/*.lock
-.claude/scratch/
+# Tauri build resources generated during CI/package
+src-tauri/resources/server
+src-tauri/resources/chromium
+src-tauri/resources/node*
 src-tauri/target
 zxtra

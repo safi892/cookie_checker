@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version tag (e.g. v0.1.3)'
+        description: 'Release version tag (e.g. v0.1.6)'
         required: true
-        default: 'v0.1.3'
+        default: 'v0.1.6'
       draft:
         description: 'Create as draft release?'
         type: boolean
@@ -135,7 +135,7 @@ jobs:
         run: |
           echo "Packaging built-in Chrome for Windows Desktop installer..."
           mkdir -p src-tauri/resources/chromium
-          npx @puppeteer/browsers install chrome@stable --platform win64 --path src-tauri/resources/chromium || echo "Puppeteer browser download warning (fallback to Edge)"
+          PUPPETEER_SKIP_DOWNLOAD=false npx @puppeteer/browsers install chrome@stable --platform win64 --path src-tauri/resources/chromium || echo "Puppeteer browser download warning (fallback to Edge)"
 
       - name: Determine release tag
         id: tag_info

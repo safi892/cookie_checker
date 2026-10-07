@@ -481,28 +481,57 @@ fn is_server_alive(port: u16) -> bool {
     std::net::TcpStream::connect(("127.0.0.1", port)).is_ok()
 }
 
-fn find_node_executable() -> Option<std::path::PathBuf> {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let win_node = dir.join("node.exe");
-            if win_node.is_file() {
-                return Some(win_node);
-            }
-            let res_win = dir.join("resources").join("node.exe");
-            if res_win.is_file() {
-                return Some(res_win);
-            }
-            let unix_node = dir.join("node");
-            if unix_node.is_file() {
-                return Some(unix_node);
-            }
-            let res_unix = dir.join("resources").join("node");
-            if res_unix.is_file() {
-                return Some(res_unix);
+fn find_file_recursive(roots: &[std::path::PathBuf], target_filename: &str, max_depth: usize) -> Option<std::path::PathBuf> {
+    for root in roots {
+        if !root.exists() {
+            continue;
+        }
+        for entry in WalkDir::new(root).max_depth(max_depth).into_iter().filter_map(|e| e.ok()) {
+            if entry.file_type().is_file() {
+                if let Some(file_name) = entry.path().file_name() {
+                    if file_name.to_string_lossy().eq_ignore_ascii_case(target_filename) {
+                        return Some(entry.path().to_path_buf());
+                    }
+                }
             }
         }
     }
-    // Check if `node` is accessible via PATH
+    None
+}
+
+fn find_node_executable(app_handle: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    let mut candidate_roots = Vec::new();
+
+    if let Ok(resource_dir) = app_handle.path().resource_dir() {
+        candidate_roots.push(resource_dir.clone());
+        candidate_roots.push(resource_dir.join("resources"));
+    }
+
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidate_roots.push(dir.to_path_buf());
+            candidate_roots.push(dir.join("resources"));
+        }
+    }
+
+    let is_windows = cfg!(target_os = "windows");
+    let node_name = if is_windows { "node.exe" } else { "node" };
+
+    // 1. Direct check in candidate roots
+    for root in &candidate_roots {
+        let p = root.join(node_name);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+
+    // 2. Recursive search up to depth 5 in candidate roots
+    if let Some(found) = find_file_recursive(&candidate_roots, node_name, 5) {
+        return Some(found);
+    }
+
+    // 3. System PATH check
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
@@ -514,7 +543,32 @@ fn find_node_executable() -> Option<std::path::PathBuf> {
                 return Some(std::path::PathBuf::from("node"));
             }
         }
+
+        // 4. Common Windows Node.js installation paths
+        let common_win_paths = [
+            r"C:\Program Files\nodejs\node.exe",
+            r"C:\Program Files (x86)\nodejs\node.exe",
+        ];
+        for p in &common_win_paths {
+            let path = std::path::PathBuf::from(p);
+            if path.is_file() {
+                return Some(path);
+            }
+        }
+        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
+            let p = std::path::PathBuf::from(local_appdata).join("Programs").join("node").join("node.exe");
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            let p = std::path::PathBuf::from(appdata).join("npm").join("node.exe");
+            if p.is_file() {
+                return Some(p);
+            }
+        }
     }
+
     #[cfg(not(target_os = "windows"))]
     {
         if let Ok(output) = std::process::Command::new("node").arg("--version").output() {
@@ -522,41 +576,126 @@ fn find_node_executable() -> Option<std::path::PathBuf> {
                 return Some(std::path::PathBuf::from("node"));
             }
         }
+        let common_unix_paths = [
+            "/usr/local/bin/node",
+            "/usr/bin/node",
+            "/opt/homebrew/bin/node",
+        ];
+        for p in &common_unix_paths {
+            let path = std::path::PathBuf::from(p);
+            if path.is_file() {
+                return Some(path);
+            }
+        }
     }
+
     None
 }
 
 fn find_server_script(app_handle: &tauri::AppHandle) -> Option<std::path::PathBuf> {
     use tauri::Manager;
-    // 1. Try resolving through Tauri resource path
+    let mut candidate_roots = Vec::new();
+
     if let Ok(resource_dir) = app_handle.path().resource_dir() {
-        let candidate1 = resource_dir.join(".output").join("server").join("index.mjs");
-        if candidate1.is_file() {
-            return Some(candidate1);
-        }
-        let candidate2 = resource_dir.join("server").join("index.mjs");
-        if candidate2.is_file() {
-            return Some(candidate2);
-        }
+        candidate_roots.push(resource_dir.clone());
+        candidate_roots.push(resource_dir.join("resources"));
     }
-    // 2. Try relative to current executable
+
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            let c1 = dir.join("resources").join(".output").join("server").join("index.mjs");
-            if c1.is_file() {
-                return Some(c1);
-            }
-            let c2 = dir.join(".output").join("server").join("index.mjs");
-            if c2.is_file() {
-                return Some(c2);
+            candidate_roots.push(dir.to_path_buf());
+            candidate_roots.push(dir.join("resources"));
+        }
+    }
+
+    if let Ok(cwd) = std::env::current_dir() {
+        candidate_roots.push(cwd);
+    }
+
+    // 1. Direct candidate checks
+    let direct_subpaths = [
+        "server/index.mjs",
+        "resources/server/index.mjs",
+        ".output/server/index.mjs",
+        "resources/.output/server/index.mjs",
+        "_up_/.output/server/index.mjs",
+        "resources/_up_/.output/server/index.mjs",
+        "index.mjs",
+    ];
+
+    for root in &candidate_roots {
+        for sub in &direct_subpaths {
+            let p = root.join(sub);
+            if p.is_file() {
+                return Some(p);
             }
         }
     }
-    // 3. Try relative to current working directory
-    let cwd_script = std::path::PathBuf::from(".output").join("server").join("index.mjs");
-    if cwd_script.is_file() {
-        return Some(cwd_script);
+
+    // 2. Recursive search for index.mjs up to depth 6
+    for root in &candidate_roots {
+        if !root.exists() {
+            continue;
+        }
+        for entry in WalkDir::new(root).max_depth(6).into_iter().filter_map(|e| e.ok()) {
+            if entry.file_type().is_file() {
+                if let Some(file_name) = entry.path().file_name() {
+                    if file_name.to_string_lossy().eq_ignore_ascii_case("index.mjs") {
+                        let path = entry.path().to_path_buf();
+                        let path_str = path.to_string_lossy().to_lowercase();
+                        if path_str.contains("server") || path_str.contains("nitro") || path.parent().map_or(false, |p| p.join("chunks").is_dir()) {
+                            return Some(path);
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    None
+}
+
+fn find_bundled_chromium(app_handle: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    let mut candidate_roots = Vec::new();
+
+    if let Ok(resource_dir) = app_handle.path().resource_dir() {
+        candidate_roots.push(resource_dir.join("chromium"));
+        candidate_roots.push(resource_dir.join("resources").join("chromium"));
+    }
+
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidate_roots.push(dir.join("chromium"));
+            candidate_roots.push(dir.join("resources").join("chromium"));
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    let targets = ["chrome.exe", "chromium.exe", "msedge.exe", "chrome-headless-shell.exe"];
+    #[cfg(target_os = "macos")]
+    let targets = ["Google Chrome", "Chromium", "Google Chrome for Testing", "chrome"];
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let targets = ["chrome", "chromium", "chrome-headless-shell"];
+
+    for root in &candidate_roots {
+        if !root.exists() {
+            continue;
+        }
+        for entry in WalkDir::new(root).max_depth(6).into_iter().filter_map(|e| e.ok()) {
+            if entry.file_type().is_file() {
+                if let Some(file_name) = entry.path().file_name() {
+                    let name_lower = file_name.to_string_lossy().to_lowercase();
+                    for t in &targets {
+                        if name_lower == t.to_lowercase() {
+                            return Some(entry.path().to_path_buf());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     None
 }
 
@@ -588,7 +727,7 @@ pub fn run() {
                     return;
                 }
 
-                let node_exe = match find_node_executable() {
+                let node_exe = match find_node_executable(&handle) {
                     Some(n) => n,
                     None => {
                         eprintln!("[Server] Node executable not found. Running in standalone UI mode.");
@@ -607,8 +746,55 @@ pub fn run() {
                 println!("[Server] Launching backend server: {:?} {:?}", node_exe, server_script);
                 let mut cmd = std::process::Command::new(&node_exe);
                 cmd.arg(&server_script);
+
+                // Run from the server directory so relative module resolutions and SQLite paths work cleanly
+                if let Some(parent) = server_script.parent() {
+                    cmd.current_dir(parent);
+                }
+
                 cmd.env("PORT", "3000");
                 cmd.env("HOST", "127.0.0.1");
+                cmd.env("NITRO_PORT", "3000");
+                cmd.env("NITRO_HOST", "127.0.0.1");
+                cmd.env("NODE_ENV", "production");
+                cmd.env("COOKIE_VALIDATOR_DESKTOP", "true");
+
+                // Check and pass bundled Chromium path if available
+                if let Some(chromium_exe) = find_bundled_chromium(&handle) {
+                    println!("[Server] Found bundled Chromium binary: {:?}", chromium_exe);
+                    cmd.env("PUPPETEER_EXECUTABLE_PATH", chromium_exe.to_string_lossy().to_string());
+                }
+
+                // Explicitly configure writable AppData directory for SQLite database
+                let app_data_dir = handle
+                    .path()
+                    .app_data_dir()
+                    .unwrap_or_else(|_| {
+                        #[cfg(windows)]
+                        {
+                            if let Ok(appdata) = std::env::var("APPDATA") {
+                                return std::path::PathBuf::from(appdata).join("CookieSessionValidator");
+                            }
+                        }
+                        std::env::temp_dir().join("CookieSessionValidator")
+                    });
+                let _ = std::fs::create_dir_all(&app_data_dir);
+                let db_path = app_data_dir.join("cookie-validator.sqlite");
+                cmd.env("COOKIE_VALIDATOR_DB_PATH", db_path.to_string_lossy().to_string());
+
+                // Redirect stdout & stderr to log file for transparent troubleshooting
+                let log_path = app_data_dir.join("backend.log");
+                if let Ok(log_file) = std::fs::OpenOptions::new()
+                    .create(true)
+                    .write(true)
+                    .truncate(true)
+                    .open(&log_path)
+                {
+                    if let Ok(err_file) = log_file.try_clone() {
+                        cmd.stdout(log_file);
+                        cmd.stderr(err_file);
+                    }
+                }
 
                 #[cfg(windows)]
                 {
@@ -624,7 +810,16 @@ pub fn run() {
                                 *lock = Some(child);
                             }
                         }
-                        println!("[Server] Backend server spawned successfully.");
+                        println!("[Server] Backend server spawned successfully. Waiting for port 3000...");
+
+                        // Verify that port 3000 becomes alive (up to 15 seconds)
+                        for i in 0..30 {
+                            std::thread::sleep(std::time::Duration::from_millis(500));
+                            if is_server_alive(3000) {
+                                println!("[Server] Backend server is verified healthy on port 3000 after {}ms.", (i + 1) * 500);
+                                break;
+                            }
+                        }
                     }
                     Err(e) => {
                         eprintln!("[Server] Failed to spawn backend server: {}", e);

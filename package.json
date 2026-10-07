@@ -1,6 +1,6 @@
 {
   "name": "cookie-session-validator",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "private": true,
   "main": "electron/main.js",
@@ -8,7 +8,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "build": "nuxt build",
+    "build": "nuxt build && node scripts/sync-server-assets.mjs",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",

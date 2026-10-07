@@ -202,11 +202,19 @@ export function findBundledChromium(): string | null {
       ? ['google chrome', 'chromium', 'google chrome for testing', 'chrome']
       : ['chrome', 'chromium', 'chrome-headless-shell']
 
+  const scriptDir = process.argv[1] ? dirname(process.argv[1]) : ''
   const candidateRoots = [
     // Next to current node executable (Tauri production app directory: <app>/resources/chromium)
     join(dirname(process.execPath), 'chromium'),
     join(dirname(process.execPath), 'resources', 'chromium'),
     join(dirname(process.execPath), '..', 'resources', 'chromium'),
+    // Next to server script entrypoint
+    ...(scriptDir ? [
+      join(scriptDir, 'chromium'),
+      join(scriptDir, '..', 'chromium'),
+      join(scriptDir, '..', 'resources', 'chromium'),
+      join(scriptDir, '..', '..', 'resources', 'chromium'),
+    ] : []),
     // Next to process cwd (dev and root launch)
     join(process.cwd(), 'src-tauri', 'resources', 'chromium'),
     join(process.cwd(), 'resources', 'chromium'),
