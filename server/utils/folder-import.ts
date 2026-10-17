@@ -3,7 +3,7 @@ import { opendir, readFile, realpath, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 
 import { createInterface } from 'node:readline'
-import { basename, relative, resolve } from 'node:path'
+import { basename, relative, resolve, sep } from 'node:path'
 import type { SourcedCookie, ValidationDiagnostic } from '#shared/types/cookies'
 import { parseNetscapeCookies } from '#shared/utils/cookie-parser'
 import { bundleCookies, type SessionBundle } from '#shared/utils/bundle'
@@ -137,7 +137,8 @@ export async function* streamFolderBundles(
   const maxFileSize = options?.maxFileSize ?? 50 * 1024 * 1024
 
   for await (const filePath of walkTxtFiles(root, root, report)) {
-    const sourceFile = relative(root, filePath)
+    // Always expose POSIX-style separators so sourceFile is identical across platforms.
+    const sourceFile = relative(root, filePath).split(sep).join('/')
     let cookies: SourcedCookie[] = []
     try {
       const fileStat = await stat(filePath).catch(() => null)
@@ -238,7 +239,45 @@ export async function* streamFolderBundles(
   }
 }
 
+/**
+ * Reject a path that points at a system root or a sensitive system directory.
+ * Works on the caller-supplied string as well as the canonical path so that
+ * non-existent sensitive paths (e.g. `/etc` on Windows) are rejected up front.
+ */
+function denySensitivePath(candidate: string, isTempAllowed: boolean): void {
+  // Normalize path and strip Windows \\?\ extended-length prefix
+  const pLower = candidate.toLowerCase().replace(/^\\\\\?\\/, '')
+  if (pLower === '/' || /^[a-z]:[\\/]?$/i.test(pLower)) {
+    throw new Error('Access to system root directory is denied for security.')
+  }
+
+  if (isTempAllowed) return
+
+  const winDir = (process.env.WINDIR || process.env.SystemRoot || 'c:\\windows').toLowerCase().replace(/^\\\\\?\\/, '')
+  const progFiles = (process.env.ProgramFiles || 'c:\\program files').toLowerCase().replace(/^\\\\\?\\/, '')
+  const progFilesX86 = (process.env['ProgramFiles(x86)'] || 'c:\\program files (x86)').toLowerCase().replace(/^\\\\\?\\/, '')
+  const progData = (process.env.ProgramData || 'c:\\programdata').toLowerCase().replace(/^\\\\\?\\/, '')
+
+  const blocked = [
+    '/etc', '/private/etc', '/var/root', '/private/var/root', '/private/var/db',
+    '/proc', '/sys', '/dev', '/bin', '/sbin', '/usr/bin', '/usr/sbin',
+    '/system', '/library',
+    winDir, progFiles, progFilesX86, progData,
+  ]
+  for (const b of blocked) {
+    if (!b) continue
+    const bNorm = b.toLowerCase()
+    if (pLower === bNorm || pLower.startsWith(`${bNorm}/`) || pLower.startsWith(`${bNorm}\\`)) {
+      throw new Error(`Access to sensitive system path '${b}' is denied for security.`)
+    }
+  }
+}
+
 export async function assertReadableFolder(directory: string): Promise<string> {
+  // Reject obviously sensitive input before touching the filesystem, so the
+  // guard holds even when the path does not exist on this platform.
+  denySensitivePath(directory, false)
+
   const root = resolve(directory)
   let canonical: string
   try {
@@ -250,12 +289,7 @@ export async function assertReadableFolder(directory: string): Promise<string> {
   const info = await stat(canonical)
   if (!info.isDirectory()) throw new Error('The selected path is not a folder.')
 
-  // Normalize path and strip Windows \\?\ extended-length prefix
   const pLower = canonical.toLowerCase().replace(/^\\\\\?\\/, '')
-  if (pLower === '/' || /^[a-z]:[\\/]?$/i.test(pLower)) {
-    throw new Error('Access to system root directory is denied for security.')
-  }
-
   const osTemp = tmpdir().toLowerCase().replace(/^\\\\\?\\/, '')
   const isTemp =
     pLower.startsWith('/tmp') ||
@@ -264,26 +298,7 @@ export async function assertReadableFolder(directory: string): Promise<string> {
     pLower.startsWith('/private/var/folders') ||
     pLower.startsWith(osTemp)
 
-  if (!isTemp) {
-    const winDir = (process.env.WINDIR || process.env.SystemRoot || 'c:\\windows').toLowerCase().replace(/^\\\\\?\\/, '')
-    const progFiles = (process.env.ProgramFiles || 'c:\\program files').toLowerCase().replace(/^\\\\\?\\/, '')
-    const progFilesX86 = (process.env['ProgramFiles(x86)'] || 'c:\\program files (x86)').toLowerCase().replace(/^\\\\\?\\/, '')
-    const progData = (process.env.ProgramData || 'c:\\programdata').toLowerCase().replace(/^\\\\\?\\/, '')
-
-    const blocked = [
-      '/etc', '/private/etc', '/var/root', '/private/var/root', '/private/var/db',
-      '/proc', '/sys', '/dev', '/bin', '/sbin', '/usr/bin', '/usr/sbin',
-      '/system', '/library',
-      winDir, progFiles, progFilesX86, progData,
-    ]
-    for (const b of blocked) {
-      if (!b) continue
-      const bNorm = b.toLowerCase()
-      if (pLower === bNorm || pLower.startsWith(`${bNorm}/`) || pLower.startsWith(`${bNorm}\\`)) {
-        throw new Error(`Access to sensitive system path '${b}' is denied for security.`)
-      }
-    }
-  }
+  denySensitivePath(canonical, isTemp)
 
   return canonical
 }

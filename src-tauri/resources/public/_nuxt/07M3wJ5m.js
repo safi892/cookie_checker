@@ -1,0 +1,1 @@
+import{U as e,X as t,bt as n,dt as r}from"./BfSHb5In.js";import{u as i}from"./BZRzUAGI.js";var a=t({__name:`history`,async setup(t){let a,o;return[a,o]=n(()=>i(`/validate?tab=history`,{replace:!0})),await a,o(),(t,n)=>(r(),e(`div`))}});export{a as default};

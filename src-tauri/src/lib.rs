@@ -816,6 +816,11 @@ pub fn run() {
                         lock.is_running = true;
                         lock.is_alive = true;
                     }
+                    // Navigate the main window since the server is already available
+                    if let Some(window) = handle.get_webview_window("main") {
+                        let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
+                        let _ = window.navigate(target);
+                    }
                     return;
                 }
 
@@ -965,7 +970,29 @@ pub fn run() {
                                 if let Ok(mut lock) = diag_state.0.write() {
                                     lock.is_alive = true;
                                 }
+
+                                // Navigate the main window to the backend now that it's confirmed healthy
+                                if let Some(window) = handle.get_webview_window("main") {
+                                    let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
+                                    if let Err(nav_err) = window.navigate(target) {
+                                        log_server_event(&diag_state, &app_data_dir, &format!("Failed to navigate window: {}", nav_err));
+                                    } else {
+                                        log_server_event(&diag_state, &app_data_dir, "Window navigated to http://localhost:3000.");
+                                    }
+                                } else {
+                                    log_server_event(&diag_state, &app_data_dir, "Main window not found for navigation.");
+                                }
                                 break;
+                            }
+                        }
+
+                        // Timeout reached without server becoming healthy — navigate anyway so
+                        // the window shows the browser error page instead of staying blank.
+                        if !is_server_alive(3000) {
+                            log_server_event(&diag_state, &app_data_dir, "Backend server did not become healthy within 30s; navigating to show error page.");
+                            if let Some(window) = handle.get_webview_window("main") {
+                                let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
+                                let _ = window.navigate(target);
                             }
                         }
                     }
@@ -974,6 +1001,11 @@ pub fn run() {
                         log_server_event(&diag_state, &app_data_dir, &err);
                         if let Ok(mut lock) = diag_state.0.write() {
                             lock.error_message = Some(err);
+                        }
+                        // Navigate anyway so the window shows the error page
+                        if let Some(window) = handle.get_webview_window("main") {
+                            let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
+                            let _ = window.navigate(target);
                         }
                     }
                 }
