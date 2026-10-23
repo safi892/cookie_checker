@@ -1,23 +1,17 @@
 <template>
   <div
     v-if="(!isLicensed && !isChecking) || showLicenseModal"
-    class="fixed inset-0 z-100 flex items-center justify-center p-4 bg-forest/85 backdrop-blur-md animate-in fade-in duration-200"
+    class="overlay-in fixed inset-0 z-100 flex items-center justify-center p-4 bg-scrim/90 backdrop-blur-md"
     role="dialog"
     aria-modal="true"
     aria-labelledby="license-modal-title"
   >
-    <div class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-panel p-6 shadow-2xl shadow-forest/50 sm:p-8">
-      <!-- Ambient subtle glow -->
-      <div
-        class="pointer-events-none absolute -top-24 left-1/2 -z-10 h-48 w-48 -translate-x-1/2 rounded-full blur-3xl"
-        :class="isLicensed ? 'bg-green/15' : 'bg-gold/15'"
-      />
-
+    <div class="panel-in relative w-full max-w-lg overflow-hidden rounded-card border border-line bg-panel p-6 shadow-2xl shadow-black/60 sm:p-8">
       <!-- Close Button (available when already licensed) -->
       <button
         v-if="isLicensed"
         type="button"
-        class="absolute top-4 right-4 grid size-8 place-items-center rounded-lg text-muted hover:bg-sand hover:text-forest transition-colors cursor-pointer"
+        class="absolute top-4 right-4 grid size-8 place-items-center rounded-field text-muted hover:bg-sand hover:text-forest transition-colors cursor-pointer"
         title="Close License Manager"
         @click="showLicenseModal = false"
       >
@@ -26,17 +20,19 @@
 
       <!-- Header -->
       <div class="flex flex-col items-center text-center">
-        <div
-          class="grid h-12 w-12 place-items-center rounded-2xl border shadow-inner"
-          :class="isLicensed ? 'border-green/30 bg-green/10 text-green' : 'border-gold/30 bg-gold/10 text-gold'"
-        >
-          <IconShieldCheck v-if="isLicensed" :size="24" />
-          <IconKey v-else :size="24" />
+        <div class="flex items-center gap-3">
+          <div
+            class="grid h-12 w-12 shrink-0 place-items-center rounded-card border shadow-inner"
+            :class="isLicensed ? 'border-green/30 bg-green/10 text-green' : 'border-gold/30 bg-gold/10 text-gold'"
+          >
+            <IconShieldCheck v-if="isLicensed" :size="24" />
+            <IconKey v-else :size="24" />
+          </div>
+          <h2 id="license-modal-title" class="text-xl font-bold tracking-tight text-forest">
+            {{ isLicensed ? 'License & Authorization' : 'Activation Required' }}
+          </h2>
         </div>
-        <h2 id="license-modal-title" class="mt-3 text-xl font-bold tracking-tight text-forest">
-          {{ isLicensed ? 'License & Authorization' : 'Activation Required' }}
-        </h2>
-        <p class="mt-1 text-xs text-muted leading-relaxed max-w-sm">
+        <p class="mt-2 text-xs text-muted leading-relaxed max-w-sm">
           {{ isLicensed
             ? 'Your device is authenticated and authorized for cookie testing.'
             : 'This software is restricted. Please enter your authorized license key to unlock access.'
@@ -47,18 +43,18 @@
       <!-- ACTIVE LICENSE VIEW (When already licensed) -->
       <div v-if="isLicensed && !showChangeInput" class="mt-6 space-y-4">
         <!-- Active Key Card -->
-        <div class="rounded-xl border border-green/30 bg-green/5 p-4">
+        <div class="rounded-card border border-green/30 bg-green/5 p-4">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-green flex items-center gap-1.5">
               <IconCheckCircle2 :size="13" />
               <span>Active Token</span>
             </span>
-            <span class="rounded-md bg-green/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-green">
+            <span class="rounded-cell bg-green/15 px-2 py-0.5 text-[11px] font-extrabold uppercase text-green">
               {{ remainingFormatted || 'Authorized' }}
             </span>
           </div>
 
-          <div class="mt-2 flex items-center justify-between rounded-lg border border-line bg-cream px-3 py-2 font-mono text-xs font-bold text-forest">
+          <div class="mt-2 flex items-center justify-between rounded-field border border-line bg-cream px-3 py-2 font-mono text-xs font-bold text-forest">
             <span>{{ showFullKey ? licenseData?.key : displayToken }}</span>
             <div class="flex items-center gap-1">
               <button
@@ -85,18 +81,18 @@
           <!-- Metadata info -->
           <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted border-t border-line/60 pt-2.5">
             <div>
-              <span class="text-muted/70">Client:</span>
+              <span class="text-muted">Client:</span>
               <strong class="ml-1 text-forest truncate block">{{ licenseData?.clientName || 'Client' }}</strong>
             </div>
             <div>
-              <span class="text-muted/70">Plan:</span>
+              <span class="text-muted">Plan:</span>
               <strong class="ml-1 text-forest uppercase font-mono block">{{ licenseData?.plan || '30D' }}</strong>
             </div>
           </div>
         </div>
 
         <!-- Machine Hardware ID Card -->
-        <div class="rounded-xl border border-line bg-cream/60 p-3 text-left">
+        <div class="rounded-card border border-line bg-cream/60 p-3 text-left">
           <div class="flex items-center justify-between">
             <span class="flex items-center gap-1.5 text-[11px] font-semibold text-muted uppercase tracking-wider">
               <IconCpu :size="12" class="text-green" />
@@ -117,18 +113,30 @@
           </div>
         </div>
 
+        <!-- Legacy binding notice: token issued before the native HWID was readable -->
+        <div
+          v-if="needsRebind"
+          class="flex items-start gap-2 rounded-card border border-gold/30 bg-gold/10 p-3 text-xs text-forest leading-relaxed"
+        >
+          <IconAlertCircle :size="16" class="mt-0.5 shrink-0 text-gold" />
+          <span>
+            This key is still bound to a legacy device ID. Re-activate it below to lock it to this
+            computer and store it in the hardware-secured licence file.
+          </span>
+        </div>
+
         <!-- Buttons: Change Token / Disconnect -->
         <div class="flex items-center gap-2 pt-2">
           <button
             type="button"
-            class="flex-1 rounded-xl border border-forest bg-forest py-2.5 text-xs font-bold text-cream hover:bg-forest/90 transition-all cursor-pointer shadow-xs text-center"
+            class="flex-1 rounded-card border border-forest bg-forest py-2.5 text-xs font-bold text-cream hover:bg-forest/90 transition-all cursor-pointer shadow-xs text-center"
             @click="showChangeInput = true"
           >
             Change / Renew Token
           </button>
           <button
             type="button"
-            class="rounded-xl border border-fail/30 bg-fail/5 px-3 py-2.5 text-xs font-semibold text-fail hover:bg-fail/15 transition-all cursor-pointer"
+            class="rounded-card border border-danger/30 bg-danger/5 px-3 py-2.5 text-xs font-semibold text-danger hover:bg-danger/15 transition-all cursor-pointer"
             title="Deactivate license on this computer"
             @click="handleDisconnect"
           >
@@ -140,7 +148,7 @@
       <!-- TOKEN INPUT FORM (First Activation OR Changing Token) -->
       <div v-else class="mt-5">
         <!-- Hardware ID Chip -->
-        <div class="rounded-xl border border-line bg-cream/60 p-3 text-left">
+        <div class="rounded-card border border-line bg-cream/60 p-3 text-left">
           <div class="flex items-center justify-between">
             <span class="flex items-center gap-1.5 text-[11px] font-semibold text-muted uppercase tracking-wider">
               <IconCpu :size="12" class="text-green" />
@@ -159,7 +167,7 @@
           <div class="mt-1.5 font-mono text-xs font-bold text-forest select-all">
             {{ hwid || 'Extracting Hardware ID...' }}
           </div>
-          <p class="mt-1 text-[10px] text-muted">
+          <p class="mt-1 text-[12px] text-muted">
             Your key will be permanently locked to this computer.
           </p>
         </div>
@@ -167,7 +175,7 @@
         <!-- Error Alert -->
         <div
           v-if="errorMessage"
-          class="mt-4 flex items-start gap-2 rounded-xl border border-fail/30 bg-fail/10 p-3 text-xs text-fail leading-relaxed"
+          class="mt-4 flex items-start gap-2 rounded-card border border-danger/30 bg-danger/10 p-3 text-xs text-danger leading-relaxed"
         >
           <IconAlertCircle :size="16" class="mt-0.5 shrink-0" />
           <span>{{ errorMessage }}</span>
@@ -176,7 +184,7 @@
         <!-- Success Message -->
         <div
           v-if="successMessage"
-          class="mt-4 flex items-start gap-2 rounded-xl border border-ok/30 bg-ok/10 p-3 text-xs text-ok leading-relaxed"
+          class="mt-4 flex items-start gap-2 rounded-card border border-ok/30 bg-ok/10 p-3 text-xs text-ok leading-relaxed"
         >
           <IconCheckCircle2 :size="16" class="mt-0.5 shrink-0" />
           <span>{{ successMessage }}</span>
@@ -197,7 +205,7 @@
                 required
                 autofocus
                 autocomplete="off"
-                class="w-full rounded-xl border border-line bg-cream px-3.5 py-2.5 font-mono text-xs font-bold text-forest uppercase placeholder:text-muted/60 placeholder:font-normal focus:border-green focus:outline-none focus:ring-1 focus:ring-green transition-all"
+                class="w-full rounded-field border border-line bg-cream px-3.5 py-2.5 font-mono text-xs font-bold text-forest uppercase placeholder:text-muted placeholder:font-normal focus:border-green focus:outline-none focus:ring-1 focus:ring-green transition-all"
               />
             </div>
           </div>
@@ -207,7 +215,7 @@
             <button
               v-if="isLicensed"
               type="button"
-              class="rounded-xl border border-line px-4 py-2.5 text-xs font-semibold text-muted hover:text-forest cursor-pointer"
+              class="rounded-card border border-line px-4 py-2.5 text-xs font-semibold text-muted hover:text-forest cursor-pointer"
               @click="showChangeInput = false"
             >
               Cancel
@@ -215,7 +223,7 @@
             <button
               type="submit"
               :disabled="isActivating || !inputKey.trim()"
-              class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-forest py-2.5 text-xs font-bold text-cream hover:bg-forest/90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md"
+              class="flex flex-1 items-center justify-center gap-2 rounded-card bg-forest py-2.5 text-xs font-bold text-cream hover:bg-forest/90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md"
             >
               <div v-if="isActivating" class="h-4 w-4 animate-spin rounded-full border-2 border-cream border-t-transparent" />
               <span>{{ isActivating ? 'Verifying Hardware License...' : (isLicensed ? 'Update License Key' : 'Activate Computer') }}</span>
@@ -226,7 +234,7 @@
 
       <!-- Footer contact note -->
       <div v-if="!isLicensed" class="mt-5 text-center">
-        <p class="text-[11px] text-muted">
+        <p class="text-[12px] text-muted">
           Need a license key? Contact your software administrator.
         </p>
       </div>
@@ -246,6 +254,7 @@ const {
   hwid,
   licenseData,
   errorMessage,
+  needsRebind,
   remainingFormatted,
   displayToken,
   activateLicense,

@@ -20,6 +20,7 @@ const { activeProxyUrls, poolEnabled } = useProxyPool()
 const isTauri = ref(false)
 const showProxyModal = ref(false)
 const showProxyWarningDialog = ref(false)
+const folderError = ref('')
 const pendingScanPath = ref('')
 const dontShowProxyWarningAgain = ref(false)
 
@@ -43,7 +44,17 @@ onMounted(() => {
     dontShowProxyWarningAgain.value = true
   }
   if (isTauri.value) {
-    waitForBackendReady(10000).catch(() => {})
+    // The Rust launcher leaves the bundled UI in place when the engine fails, so tell
+    // the user here instead of only failing once they start a scan.
+    waitForBackendReady(10000)
+      .then((ready) => {
+        if (!ready) {
+          folderError.value = 'Local validation engine did not start. Check app.log in the app data folder.'
+        }
+      })
+      .catch((err) => {
+        folderError.value = `Local validation engine failed: ${(err as Error)?.message || err}`
+      })
   }
 })
 
@@ -89,6 +100,7 @@ function cleanPath(input: string): string {
 
 async function pickFolderTauri() {
   if (analyzing.value || validating.value) return
+  folderError.value = ''
   try {
     const { open } = await import('@tauri-apps/plugin-dialog')
 
@@ -111,7 +123,8 @@ async function pickFolderTauri() {
     await scanPath(dirPath)
   } catch (err) {
     console.error('Tauri Folder Pick failed:', err)
-    alert(`Folder selection failed: ${(err as Error).message || err}`)
+    // An alert() is swallowed by the Tauri webview, so the failure has to land in the page.
+    folderError.value = `Could not open the folder picker: ${(err as Error)?.message || err}`
   }
 }
 
@@ -123,7 +136,7 @@ async function handlePathScan() {
     if (isTauri.value) {
       await pickFolderTauri()
     } else {
-      alert('Please enter a folder path to scan.')
+      folderError.value = 'Enter a folder path to scan.'
     }
     return
   }
@@ -144,9 +157,10 @@ const scanStatusText = ref('')
 
 async function scanPath(dirPath: string) {
   if (validating.value || analyzing.value) {
-    alert('A scan or validation is already in progress.')
+    folderError.value = 'A scan or validation is already in progress.'
     return
   }
+  folderError.value = ''
   clearLoadedFiles()
   analyzing.value = true
   lastScannedPath.value = dirPath
@@ -214,11 +228,11 @@ function clearLoadedFiles() {
     <ValidatorPlatformSelector class="mb-4" />
 
     <!-- Dedicated Path Intake Card -->
-    <div class="rounded-panel border border-line bg-panel p-5 sm:p-6 text-left shadow-[0_1px_0_rgba(22,36,30,0.04)]">
+    <div class="rounded-panel border border-line bg-panel p-5 sm:p-6 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="font-display text-[17px] font-bold text-forest flex items-center gap-2">
-            <span class="grid size-8 place-items-center rounded-xl bg-ok-tile text-green ring-1 ring-green/20" aria-hidden="true">
+            <span class="grid size-8 place-items-center rounded-card bg-ok-tile text-green ring-1 ring-green/20" aria-hidden="true">
               <IconFolderSearch :size="18" />
             </span>
             <span>Scan Cookie Folder Path</span>
@@ -260,7 +274,7 @@ function clearLoadedFiles() {
         <button
           type="button"
           :disabled="analyzing || validating || !customPath.trim()"
-          class="inline-flex items-center justify-center gap-2 rounded-field bg-green px-5 py-2 text-[13px] font-bold text-white shadow-sm hover:bg-forest focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all shrink-0"
+          class="inline-flex items-center justify-center gap-2 rounded-field bg-green px-5 py-2 text-[13px] font-bold text-cream shadow-sm hover:bg-green/90 focus:outline-none cursor-pointer disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed disabled:cursor-not-allowed transition-all shrink-0"
           @click="handlePathScan"
         >
           <IconLoaderCircle v-if="analyzing" :size="15" class="animate-spin" aria-hidden="true" />
@@ -269,23 +283,28 @@ function clearLoadedFiles() {
         </button>
       </div>
 
+      <p v-if="folderError" role="alert" class="mt-2 flex items-start gap-1.5 text-[12px] font-semibold text-warn">
+        <IconShieldAlert :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />
+        <span>{{ folderError }}</span>
+      </p>
+
       <!-- Proxy Status & Performance Reminder Banner -->
       <div
         v-if="!hasActiveProxy"
-        class="mt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-field border border-amber-300 bg-amber-50/90 dark:bg-amber-950/20 px-3.5 py-2.5 text-[12px] text-amber-900 dark:text-amber-200 shadow-xs"
+        class="mt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-warn/10 px-3.5 py-2.5 text-[12px] text-warn"
       >
         <div class="flex items-start sm:items-center gap-2">
-          <IconShieldAlert :size="16" class="text-amber-600 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          <IconShieldAlert :size="16" class="text-warn shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
           <div>
-            <span class="font-bold text-amber-950 dark:text-amber-100">Speed &amp; Anti-Ban Reminder:</span>
-            <span class="ml-1 text-amber-900/90 dark:text-amber-200/90 leading-tight">
+            <span class="font-bold text-warn">Speed &amp; Anti-Ban Reminder:</span>
+            <span class="ml-1 text-warn/90 leading-tight">
               No proxy or IP pool is active. Running large folders on a single direct IP will be slower and risk rate limits (HTTP 429).
             </span>
           </div>
         </div>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-field bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-amber-700 transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+          class="inline-flex items-center gap-1.5 rounded-field bg-warn px-3 py-1.5 text-[11px] font-bold text-cream shadow-xs hover:bg-warn/90 transition-colors cursor-pointer shrink-0 self-start sm:self-center"
           @click="showProxyModal = true"
         >
           <IconGlobe :size="12" />
@@ -295,7 +314,7 @@ function clearLoadedFiles() {
 
       <div
         v-else
-        class="mt-3.5 flex items-center justify-between gap-2 rounded-field border border-green/20 bg-ok-tile/60 px-3.5 py-2 text-[12px] text-forest shadow-xs"
+        class="mt-3.5 flex items-center justify-between gap-2 bg-ok-tile/60 px-3.5 py-2 text-[12px] text-forest"
       >
         <div class="flex items-center gap-2">
           <IconShield :size="15" class="text-green shrink-0" aria-hidden="true" />
@@ -341,14 +360,14 @@ function clearLoadedFiles() {
           >
           <span>Fast mode: skip obvious ad/telemetry cookies before validation</span>
         </label>
-        <span class="text-[11px] text-muted">
+        <span class="text-[12px] text-muted">
           100% Local · Zero network requests
         </span>
       </div>
     </div>
 
     <!-- Noise Filter Active Summary Banner -->
-    <div v-if="removedNoiseCount > 0" class="mt-3 flex items-center gap-2 rounded-field bg-ok-tile/60 border border-ok/30 px-3.5 py-2.5 text-[12px] text-forest">
+    <div v-if="removedNoiseCount > 0" class="mt-3 flex items-center gap-2 bg-ok-tile/60 px-3.5 py-2.5 text-[12px] text-forest">
       <IconShieldCheck :size="15" class="text-ok shrink-0" aria-hidden="true" />
       <span class="font-semibold">Noise Filter Active:</span>
       <span class="text-body">Automatically cleaned {{ removedNoiseCount.toLocaleString() }} ad/telemetry tracking cookies and duplicate entries.</span>
@@ -357,7 +376,7 @@ function clearLoadedFiles() {
     <!-- Cookie Files Loaded Summary Bar -->
     <div
       v-if="files.length"
-      class="mt-4 flex items-center gap-3 rounded-panel border border-line-warm bg-panel px-4 py-3 text-left shadow-[0_1px_0_rgba(22,36,30,0.04)]"
+      class="mt-4 flex items-center gap-3 rounded-panel border border-line-warm bg-panel px-4 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
     >
       <span class="grid size-9 shrink-0 place-items-center rounded-field bg-sand text-green" aria-hidden="true">
         <IconFileText :size="18" />
@@ -385,7 +404,7 @@ function clearLoadedFiles() {
     </div>
 
     <!-- Diagnostic issues notice -->
-    <p v-if="issues.length" class="mt-2 text-[11px] font-semibold text-warn">
+    <p v-if="issues.length" class="mt-2 text-[12px] font-semibold text-warn">
       {{ issues.length.toLocaleString() }} import diagnostic{{ issues.length === 1 ? '' : 's' }} recorded; cookie contents are hidden.
     </p>
 
@@ -393,23 +412,23 @@ function clearLoadedFiles() {
     <Teleport to="body">
       <div
         v-if="showProxyWarningDialog"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+        class="overlay-in fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 backdrop-blur-xs p-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="proxy-warning-title"
       >
-        <div class="w-full max-w-lg overflow-hidden rounded-panel border border-amber-300/80 bg-panel shadow-2xl text-left">
+        <div class="panel-in w-full max-w-lg overflow-hidden rounded-panel border border-warn/40 bg-panel shadow-2xl text-left">
           <!-- Header -->
-          <div class="flex items-center justify-between border-b border-amber-200/60 bg-amber-500/10 px-5 py-4">
+          <div class="flex items-center justify-between border-b border-warn/20 bg-warn/10 px-5 py-4">
             <div class="flex items-center gap-2.5">
-              <div class="grid size-9 place-items-center rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/20">
+              <div class="grid size-9 place-items-center rounded-card bg-warn-tile text-warn ring-1 ring-warn/20">
                 <IconShieldAlert :size="20" aria-hidden="true" />
               </div>
               <div>
                 <h3 id="proxy-warning-title" class="text-[15px] font-bold text-forest">
                   No Outbound Proxy Configured
                 </h3>
-                <p class="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                <p class="text-[12px] text-warn font-medium">
                   Direct IP Warning · Slower scan speeds &amp; 429 rate limit risk
                 </p>
               </div>
@@ -429,9 +448,9 @@ function clearLoadedFiles() {
             <p>
               You are about to scan a folder on your <strong>direct home/server IP</strong>.
             </p>
-            <div class="rounded-field bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 p-3 text-[12px] text-amber-900 dark:text-amber-200 space-y-1.5">
+            <div class="bg-warn/10 p-3 text-[12px] text-warn space-y-1.5">
               <div class="flex items-start gap-2">
-                <IconAlertTriangle :size="16" class="text-amber-600 shrink-0 mt-0.5" />
+                <IconAlertTriangle :size="16" class="text-warn shrink-0 mt-0.5" />
                 <div>
                   <strong>Why does this matter?</strong>
                   <p class="mt-0.5 leading-normal">
@@ -471,7 +490,7 @@ function clearLoadedFiles() {
             </button>
             <button
               type="button"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-field bg-green hover:bg-forest text-[12px] font-bold text-white shadow-xs transition-colors cursor-pointer"
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-field bg-green hover:bg-green/90 text-[12px] font-bold text-cream shadow-xs transition-colors cursor-pointer"
               @click="openProxyConfigFromWarning"
             >
               <IconGlobe :size="14" />

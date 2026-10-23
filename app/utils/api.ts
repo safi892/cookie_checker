@@ -129,10 +129,16 @@ export async function waitForBackendReady(maxWaitMs = 15000): Promise<boolean> {
  * desktop Nitro server at http://127.0.0.1:3000 in Tauri.
  * Includes warm-up connection retries with backoff during desktop backend startup.
  */
+// Nitro's typed `$fetch` expands to a route union deep enough that tsc gives up
+// ("excessive stack depth") on an unknown URL string. We only ever pass a built
+// URL plus options here, so bind the loose signature once.
 export async function apiFetch<T = any>(path: string, options?: any): Promise<T> {
+  // Bound inside the function so importing this module outside Nuxt (tests) does not
+  // evaluate the auto-imported `$fetch` before Nuxt injects it.
+  const looseFetch = $fetch as unknown as (url: string, options?: any) => Promise<any>
   const url = resolveApiUrl(path)
   if (!isTauriEnvironment() || !url.startsWith('http')) {
-    return $fetch(url, options) as Promise<T>
+    return looseFetch(url, options) as Promise<T>
   }
 
   // In Tauri desktop webviews, retry if the local backend server is still binding port 3000
@@ -141,7 +147,7 @@ export async function apiFetch<T = any>(path: string, options?: any): Promise<T>
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
-      return (await $fetch(url, options)) as T
+      return (await looseFetch(url, options)) as T
     } catch (err: any) {
       lastErr = err
       const msg = String(err?.message || err)

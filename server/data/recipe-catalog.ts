@@ -313,7 +313,7 @@ export const RECIPE_CATALOG: RecipeDefinition[] = [
     validationUrl: 'https://www.instagram.com/',
     successType: 'selector',
     successValue: 'svg[aria-label="Home"], svg[aria-label="Direct"], svg[aria-label="New post"], a[href^="/"]:has(img[alt*="profile picture" i]), a[href^="/"]:has(img[data-testid="user-avatar"]), a[href="/explore/"], a[href="/reels/"], a[href="/direct/inbox/"]',
-    failureUrls: ['/accounts/login/', '/accounts/login', '/login/', '/challenge/'],
+    failureUrls: ['/accounts/login/', '/accounts/login', '/login/', '/challenge/', '/accounts/suspended'],
     failureSelectors: ['form#loginForm', 'input[name="password"]', 'button[type="submit"]:has-text("Log In")'],
     requiredCookies: ['sessionid', 'ds_user_id'],
     timeoutMs: 25000,

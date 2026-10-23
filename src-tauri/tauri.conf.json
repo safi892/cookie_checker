@@ -1,11 +1,11 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Cookie Session Validator",
-  "version": "0.1.7",
+  "version": "1.0.0",
   "identifier": "com.cookie.extractor",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run package:desktop",
     "devUrl": "http://localhost:3000",
     "frontendDist": "../.output/public"
   },
@@ -21,12 +21,19 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; font-src 'self' data:;"
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* https:; font-src 'self' data:;"
     }
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Saffi Ullah",
+    "copyright": "© 2026 Saffi Ullah",
+    "shortDescription": "Offline cookie session validator",
+    "longDescription": "Cookie Session Validator imports Netscape cookies.txt exports from your computer, checks expiry and session state locally, and validates sessions with a bundled browser engine. Cookie data never leaves the device.",
+    "category": "Utility",
     "resources": [
       "resources/**/*"
     ],
@@ -44,12 +51,7 @@
         "silent": true
       },
       "nsis": {
-        "installMode": "currentUser"
-      },
-      "wix": {
-        "language": [
-          "en-US"
-        ]
+        "installMode": "perMachine"
       }
     }
   }

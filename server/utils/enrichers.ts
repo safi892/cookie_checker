@@ -1058,12 +1058,13 @@ const ENRICHERS: Enricher[] = [
     matches: (s) => s === 'instagram.com',
     async run(page, cookies) {
       const currentUrl = page.url()
-      // Reject immediately if redirected to login / challenge / signup
+      // Reject immediately if redirected to login / challenge / signup / suspended
       const isLoggedOut =
         currentUrl.includes('/accounts/login') ||
         currentUrl.includes('/login') ||
         currentUrl.includes('/challenge/') ||
-        currentUrl.includes('/two_factor')
+        currentUrl.includes('/two_factor') ||
+        currentUrl.includes('/accounts/suspended')
       if (isLoggedOut) return {}
 
       const dsUserId = cookies.find((c) => c.name === 'ds_user_id')?.value
@@ -1207,6 +1208,14 @@ const ENRICHERS: Enricher[] = [
                 var inputN = document.querySelector('input[name="first_name"]');
                 if (inputN && inputN.value) out.name = inputN.value;
               }
+              // D. Profile chooser ("Continue as <handle>"): Instagram is authenticated but asks
+              //    which saved profile to continue with, and no profile link/nav is rendered.
+              if (!out.username) {
+                var chooser = document.querySelector('[aria-label^="Continue "]');
+                var lbl = chooser ? (chooser.getAttribute('aria-label') || '') : '';
+                var mChooser = lbl.match(/^Continue\\s+([A-Za-z0-9_.]{3,30})$/);
+                if (mChooser) out.username = mChooser[1];
+              }
               return out;
             } catch (e) { return {}; }
           })()`,
@@ -1228,16 +1237,17 @@ const ENRICHERS: Enricher[] = [
       const resolvedUsername = username || (dsUserId && !hasLoginForm ? `user_${dsUserId}` : null)
       if (!resolvedUsername) return {}
 
-      // 5. Extract profile details (followers, following, posts) if not already found
-      if (followers == null && !resolvedUsername.startsWith('user_')) {
+      // 5. Extract profile details (followers, following, posts) if not already found.
+      //    Uses the real handle only — `user_<dsUserId>` is a placeholder, not a profile.
+      if (followers == null && username) {
         // Try web_profile_info API
         try {
           const prof = await pageFetchJson(
             page,
-            `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(resolvedUsername)}`,
+            `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
             {
               ...igHeaders,
-              referer: `https://www.instagram.com/${resolvedUsername}/`,
+              referer: `https://www.instagram.com/${username}/`,
             },
           )
           const stats = ((prof?.data as Record<string, unknown>)?.user as Record<string, unknown>) ?? {}
@@ -1254,7 +1264,7 @@ const ENRICHERS: Enricher[] = [
         // If API did not return stats, navigate to profile page to read meta description & DOM
         if (followers == null) {
           try {
-            await page.goto(`https://www.instagram.com/${encodeURIComponent(resolvedUsername)}/`, {
+            await page.goto(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
               waitUntil: 'domcontentloaded',
               timeout: 15000,
             })

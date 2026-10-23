@@ -64,10 +64,10 @@ const popularPlatforms = [
           <IconShieldCheck :size="16" />
         </span>
         <div>
-          <h3 class="text-[13px] font-bold text-forest">
+          <h2 class="text-[13px] font-bold text-forest">
             Targeted Platforms
-          </h3>
-          <p class="text-[11px] text-muted">
+          </h2>
+          <p class="text-[12px] text-muted">
             {{
               filterEnabled
                 ? `Only checking cookies for ${addedPlatformNames.length + customSites.length} selected platforms (${activeDomains.length} domains)`
@@ -87,16 +87,16 @@ const popularPlatforms = [
             aria-label="Filter by added platforms"
           >
           <div
-            class="w-9 h-5 bg-sand-deep peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green"
+            class="w-9 h-5 bg-sand-deep peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white dark:peer-checked:after:border-forest after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-forest after:border-line after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green"
           />
-          <span class="ml-2 text-[12px] font-bold text-forest">
+          <span class="ml-2 whitespace-nowrap text-[12px] font-bold text-forest">
             {{ filterEnabled ? 'Only Added Platforms' : 'Check All' }}
           </span>
         </label>
 
         <button
           type="button"
-          class="rounded-field border border-line bg-cream px-2.5 py-1 text-[11px] font-bold text-forest hover:border-forest/40 cursor-pointer ml-2"
+          class="rounded-field border border-line bg-cream px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-forest hover:border-forest/40 cursor-pointer ml-2"
           @click="isExpanded = !isExpanded"
         >
           {{ isExpanded ? 'Hide Manager' : 'Manage Platforms' }}
@@ -113,15 +113,15 @@ const popularPlatforms = [
         v-for="name in popularPlatforms"
         :key="name"
         type="button"
-        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
+        class="inline-flex cursor-pointer items-center gap-1 rounded-cell border px-2.5 py-1 text-[11px] font-semibold transition-colors"
         :class="
           isPlatformAdded(name)
-            ? 'bg-ok-tile text-ok border border-ok/30'
-            : 'bg-sand/60 text-muted border border-transparent hover:border-line'
+            ? 'border-green/40 bg-green/10 text-green'
+            : 'border-transparent bg-sand/60 text-muted hover:border-line'
         "
         @click="togglePlatform(name)"
       >
-        <span class="size-1.5 rounded-full" :class="isPlatformAdded(name) ? 'bg-ok' : 'bg-muted/40'" />
+        <span class="lamp size-1.5" :class="isPlatformAdded(name) ? 'lamp-sign' : 'lamp-neutral'" />
         {{ name }}
       </button>
 
@@ -129,12 +129,12 @@ const popularPlatforms = [
       <span
         v-for="custom in customSites"
         :key="custom"
-        class="inline-flex items-center gap-1 rounded-full bg-forest text-cream px-2.5 py-0.5 text-[11px] font-semibold"
+        class="inline-flex items-center gap-1 rounded-cell bg-forest text-cream px-2.5 py-0.5 text-[11px] font-semibold"
       >
         <span>{{ custom }}</span>
         <button
           type="button"
-          class="text-cream/70 hover:text-white cursor-pointer ml-0.5"
+          class="text-cream/70 hover:text-cream cursor-pointer ml-0.5"
           title="Remove custom domain"
           @click="removeCustomSite(custom)"
         >
@@ -159,13 +159,13 @@ const popularPlatforms = [
             class="w-full rounded-field border border-line bg-panel px-3 py-1.5 text-[12px] text-forest placeholder:text-muted focus:outline-none focus:border-green"
             @keydown.enter.prevent="handleAddCustom"
           >
-          <p v-if="customDomainError" class="mt-1 text-[11px] text-danger">
+          <p v-if="customDomainError" class="mt-1 text-[12px] text-danger">
             {{ customDomainError }}
           </p>
         </div>
         <button
           type="button"
-          class="rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-white hover:bg-forest transition-colors cursor-pointer shrink-0"
+          class="rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer shrink-0"
           @click="handleAddCustom"
         >
           + Add Domain

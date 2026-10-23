@@ -694,29 +694,29 @@ function getSessionBadges(m: Record<string, unknown> | null): MetricBadge[] {
 
   // High priority metrics mapped with clean styling
   const priorityMap: [string, string, string?][] = [
-    ['plan', 'Plan', 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800'],
-    ['subscription', 'Tier', 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800'],
-    ['followers', 'Followers', 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'],
+    ['plan', 'Plan', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
+    ['subscription', 'Tier', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
+    ['followers', 'Followers', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
     ['following', 'Following', 'bg-sand text-forest border-line'],
-    ['likes', 'Likes', 'bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-950/50 dark:text-pink-300 dark:border-pink-800'],
+    ['likes', 'Likes', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
     ['videos', 'Videos', 'bg-sand text-forest border-line'],
-    ['tweets', 'Tweets', 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'],
+    ['tweets', 'Tweets', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
     ['posts', 'Posts', 'bg-sand text-forest border-line'],
     ['views', 'Views', 'bg-sand text-forest border-line'],
-    ['balance', 'Balance', 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'],
-    ['wallet', 'Wallet', 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'],
-    ['credits', 'Credits', 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'],
-    ['robux', 'Robux', 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'],
-    ['coins', 'Coins', 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'],
-    ['games', 'Games', 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800'],
-    ['nitro', 'Nitro', 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'],
-    ['prime', 'Prime', 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800'],
+    ['balance', 'Balance', 'bg-ok-tile text-ok border-ok/30 /50  '],
+    ['wallet', 'Wallet', 'bg-ok-tile text-ok border-ok/30 /50  '],
+    ['credits', 'Credits', 'bg-ok-tile text-ok border-ok/30 /50  '],
+    ['robux', 'Robux', 'bg-warn-tile text-warn border-warn/30 /50  '],
+    ['coins', 'Coins', 'bg-warn-tile text-warn border-warn/30 /50  '],
+    ['games', 'Games', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
+    ['nitro', 'Nitro', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
+    ['prime', 'Prime', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
     ['country', 'Country', 'bg-sand text-forest border-line'],
     ['inbox', 'Inbox', 'bg-sand text-forest border-line'],
     ['unread', 'Unread', 'bg-sand text-forest border-line'],
-    ['payments', 'Cards', 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'],
-    ['payouts', 'Payouts', 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800'],
-    ['coupons', 'Coupons', 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'],
+    ['payments', 'Cards', 'bg-ok-tile text-ok border-ok/30 /50  '],
+    ['payouts', 'Payouts', 'bg-neutral-tile text-neutral border-neutral/30 /50  '],
+    ['coupons', 'Coupons', 'bg-warn-tile text-warn border-warn/30 /50  '],
     ['level', 'Level', 'bg-sand text-forest border-line'],
     ['twoFactor', '2FA', 'bg-ok-tile text-green border-green/30'],
     ['verified', 'Verified', 'bg-ok-tile text-green border-green/30'],
@@ -777,14 +777,14 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
       return {
         label: 'Followers',
         value: formatBadgeValue(m.followers),
-        pillClass: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800',
+        pillClass: 'bg-neutral-tile text-neutral border-neutral/30 /50  ',
       }
     }
     if (m.likes != null) {
       return {
         label: 'Likes',
         value: formatBadgeValue(m.likes),
-        pillClass: 'bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-950/50 dark:text-pink-300 dark:border-pink-800',
+        pillClass: 'bg-neutral-tile text-neutral border-neutral/30 /50  ',
       }
     }
   }
@@ -793,7 +793,7 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
       return {
         label: 'Robux',
         value: `R$ ${formatBadgeValue(m.robux)}`,
-        pillClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+        pillClass: 'bg-warn-tile text-warn border-warn/30 /50  ',
       }
     }
   }
@@ -802,7 +802,7 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
       return {
         label: 'Karma',
         value: formatBadgeValue(m.karma),
-        pillClass: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800',
+        pillClass: 'bg-warn-tile text-warn border-warn/30 /50  ',
       }
     }
   }
@@ -811,14 +811,14 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
       return {
         label: 'Games',
         value: `${m.games} owned`,
-        pillClass: 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800',
+        pillClass: 'bg-neutral-tile text-neutral border-neutral/30 /50  ',
       }
     }
     if (m.balance != null) {
       return {
         label: 'Balance',
         value: String(m.balance),
-        pillClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
+        pillClass: 'bg-ok-tile text-ok border-ok/30 /50  ',
       }
     }
   }
@@ -827,7 +827,7 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
       return {
         label: 'Plan',
         value: String(m.plan).toUpperCase(),
-        pillClass: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800',
+        pillClass: 'bg-ok-tile text-ok border-ok/30 /50  ',
       }
     }
   }
@@ -836,7 +836,7 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
       return {
         label: 'Nitro',
         value: String(m.nitro),
-        pillClass: 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800',
+        pillClass: 'bg-neutral-tile text-neutral border-neutral/30 /50  ',
       }
     }
   }
@@ -844,14 +844,14 @@ function getPrimaryMetric(s: ValidatedSession): PrimaryMetric | null {
     return {
       label: 'Balance',
       value: String(m.balance),
-      pillClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
+      pillClass: 'bg-ok-tile text-ok border-ok/30 /50  ',
     }
   }
   if (m.plan != null) {
     return {
       label: 'Plan',
       value: String(m.plan).toUpperCase(),
-      pillClass: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
+      pillClass: 'bg-neutral-tile text-neutral border-neutral/30 /50  ',
     }
   }
   return null
@@ -875,17 +875,17 @@ function getSecondaryBadges(s: ValidatedSession): MetricBadge[] {
 
 function platformBadgeClass(platform: string | null): string {
   const p = (platform || '').toLowerCase()
-  if (p === 'tiktok') return 'bg-pink-600 text-white shadow-xs'
-  if (p === 'chatgpt' || p === 'openai') return 'bg-teal-700 text-white shadow-xs'
-  if (p === 'claude') return 'bg-amber-700 text-white shadow-xs'
-  if (p === 'discord') return 'bg-indigo-600 text-white shadow-xs'
-  if (p === 'steam') return 'bg-sky-800 text-white shadow-xs'
-  if (p === 'roblox') return 'bg-red-700 text-white shadow-xs'
-  if (p === 'spotify') return 'bg-emerald-600 text-white shadow-xs'
-  if (p === 'youtube') return 'bg-red-600 text-white shadow-xs'
-  if (p === 'amazon') return 'bg-amber-600 text-white shadow-xs'
-  if (p === 'instagram') return 'bg-purple-600 text-white shadow-xs'
-  if (p === 'twitter' || p === 'x') return 'bg-neutral-800 text-white shadow-xs'
+  if (p === 'tiktok') return 'bg-neutral text-white shadow-xs'
+  if (p === 'chatgpt' || p === 'openai') return 'bg-ok text-white shadow-xs'
+  if (p === 'claude') return 'bg-warn text-white shadow-xs'
+  if (p === 'discord') return 'bg-neutral text-white shadow-xs'
+  if (p === 'steam') return 'bg-neutral text-white shadow-xs'
+  if (p === 'roblox') return 'bg-danger text-white shadow-xs'
+  if (p === 'spotify') return 'bg-ok text-white shadow-xs'
+  if (p === 'youtube') return 'bg-danger text-white shadow-xs'
+  if (p === 'amazon') return 'bg-warn text-white shadow-xs'
+  if (p === 'instagram') return 'bg-neutral text-white shadow-xs'
+  if (p === 'twitter' || p === 'x') return 'bg-neutral text-white shadow-xs'
   return 'bg-forest text-cream shadow-xs'
 }
 
@@ -923,7 +923,7 @@ function formatRelativeTime(dateStr: string): string {
           <IconFolder :size="14" />
           <span>By Folder / Run</span>
           <span
-            class="rounded-full px-1.5 py-0.2 text-[10px] font-extrabold"
+            class="rounded-cell px-1.5 py-0.2 text-[11px] font-extrabold"
             :class="historyViewMode === 'folders' && selectedFolder === 'ALL' ? 'bg-cream/20 text-cream' : 'bg-sand text-forest'"
           >
             {{ folderGroups.length }}
@@ -945,7 +945,7 @@ function formatRelativeTime(dateStr: string): string {
           <IconList :size="14" />
           <span>All Sessions Table</span>
           <span
-            class="rounded-full px-1.5 py-0.2 text-[10px] font-extrabold"
+            class="rounded-cell px-1.5 py-0.2 text-[11px] font-extrabold"
             :class="historyViewMode === 'table' || selectedFolder !== 'ALL' ? 'bg-cream/20 text-cream' : 'bg-sand text-forest'"
           >
             {{ rows.length }}
@@ -1000,7 +1000,7 @@ function formatRelativeTime(dateStr: string): string {
             <!-- Folder Card Header -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="grid size-8 shrink-0 place-items-center rounded-lg bg-ok-tile text-green border border-green/20 group-hover:bg-forest group-hover:text-cream transition-colors">
+                <div class="grid size-8 shrink-0 place-items-center rounded-field bg-ok-tile text-green border border-green/20 group-hover:bg-forest group-hover:text-cream transition-colors">
                   <IconFolder :size="16" />
                 </div>
                 <div class="min-w-0">
@@ -1008,12 +1008,12 @@ function formatRelativeTime(dateStr: string): string {
                     {{ g.displayName }}
                   </h4>
                   <div class="flex items-center gap-1 text-[11px] text-muted mt-0.5">
-                    <IconCalendar :size="12" class="text-muted/80 shrink-0" />
+                    <IconCalendar :size="12" class="text-muted shrink-0" />
                     <span class="truncate">{{ g.dateFormatted }} · {{ g.timeFormatted }}</span>
                   </div>
                 </div>
               </div>
-              <span class="rounded-full bg-sand text-forest border border-line px-2 py-0.5 text-[10px] font-extrabold shrink-0">
+              <span class="rounded-cell bg-sand text-forest border border-line px-2 py-0.5 text-[11px] font-extrabold shrink-0">
                 {{ g.sessionCount }}
               </span>
             </div>
@@ -1024,7 +1024,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span
                   v-for="p in g.platforms"
                   :key="p"
-                  class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
+                  class="rounded-cell px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white"
                   :class="platformBadgeClass(p)"
                 >
                   {{ p }}
@@ -1033,7 +1033,7 @@ function formatRelativeTime(dateStr: string): string {
               <div class="flex items-center gap-2 text-[11px] text-muted font-medium">
                 <span
                   v-if="g.avgDurationMs"
-                  class="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-forest bg-sand px-1.5 py-0.5 rounded border border-line"
+                  class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-forest bg-sand px-1.5 py-0.5 rounded border border-line"
                   :title="`Average check time per session: ${g.avgDurationMs}ms`"
                 >
                   ⚡ {{ g.avgDurationMs < 1000 ? `${g.avgDurationMs}ms` : `${(g.avgDurationMs / 1000).toFixed(1)}s` }}
@@ -1090,12 +1090,12 @@ function formatRelativeTime(dateStr: string): string {
       class="border-b border-green/30 bg-ok-tile/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div class="flex items-center gap-3 min-w-0">
-        <div class="grid size-9 shrink-0 place-items-center rounded-xl bg-forest text-cream shadow-xs">
+        <div class="grid size-9 shrink-0 place-items-center rounded-card bg-forest text-cream shadow-xs">
           <IconFolderOpen :size="18" />
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-green bg-green/10 px-1.5 py-0.2 rounded">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-green bg-green/10 px-1.5 py-0.2 rounded">
               Selected Folder
             </span>
             <span class="text-[11px] text-muted font-medium">Validated {{ activeFolderGroup.relativeTime }}</span>
@@ -1114,10 +1114,10 @@ function formatRelativeTime(dateStr: string): string {
         <button
           type="button"
           :disabled="exporting"
-          class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-forest transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors shadow-2xs cursor-pointer disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed"
           @click="doExportFolder(activeFolderGroup)"
         >
-          <IconDownload :size="14" :class="exporting ? 'animate-bounce' : ''" />
+          <IconDownload :size="14" :class="exporting ? 'cc-busy' : ''" />
           <span>{{ exporting ? 'Exporting…' : 'Export Folder' }}</span>
         </button>
         <button
@@ -1167,11 +1167,11 @@ function formatRelativeTime(dateStr: string): string {
             v-if="selectedCount > 0"
             type="button"
             :disabled="exporting"
-            class="inline-flex items-center gap-1.5 rounded-field border border-green/60 bg-ok-tile px-3 py-1.5 text-[12px] font-bold text-green transition-colors hover:bg-green hover:text-cream cursor-pointer disabled:opacity-60"
+            class="inline-flex items-center gap-1.5 rounded-field border border-green/60 bg-ok-tile px-3 py-1.5 text-[12px] font-bold text-green transition-colors hover:bg-green hover:text-cream cursor-pointer disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed"
             :aria-label="`Export ${selectedCount} selected sessions as folder`"
             @click="doExportSelected"
           >
-            <IconDownload :size="14" :class="exporting ? 'animate-bounce' : ''" aria-hidden="true" />
+            <IconDownload :size="14" :class="exporting ? 'cc-busy' : ''" aria-hidden="true" />
             Export {{ selectedCount }} selected
           </button>
           <button
@@ -1193,7 +1193,7 @@ function formatRelativeTime(dateStr: string): string {
             aria-label="Export all validated sessions as folder"
             @click="doExportAll"
           >
-            <IconDownload :size="14" :class="exporting ? 'animate-bounce' : ''" aria-hidden="true" />
+            <IconDownload :size="14" :class="exporting ? 'cc-busy' : ''" aria-hidden="true" />
             {{ exporting ? 'Exporting…' : 'Export Folder' }}
           </button>
 
@@ -1289,7 +1289,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / TikTok User</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1297,15 +1297,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-purple-700 dark:text-purple-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('followers')">
                 <span>Followers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -1313,15 +1313,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Following</span>
                 <IconChevronUp v-if="sortKey === 'following' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'following'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-pink-700 dark:text-pink-300" @click="setSort('likes')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('likes')">
                 <span>Likes</span>
                 <IconChevronUp v-if="sortKey === 'likes' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'likes'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-24 px-3 py-3">
@@ -1329,15 +1329,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Videos</span>
                 <IconChevronUp v-if="sortKey === 'videos' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'videos'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-amber-700 dark:text-amber-300" @click="setSort('coins')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-warn " @click="setSort('coins')">
                 <span>Coins / Bal</span>
                 <IconChevronUp v-if="sortKey === 'coins' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'coins'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
@@ -1355,7 +1355,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Tag</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1363,7 +1363,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1390,7 +1390,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Email</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1398,7 +1398,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1406,7 +1406,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Plan / Tier</span>
                 <IconChevronUp v-if="sortKey === 'plan' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'plan'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1427,7 +1427,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Username / ID</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1435,15 +1435,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-amber-700 dark:text-amber-300" @click="setSort('robux')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-warn " @click="setSort('robux')">
                 <span>Robux</span>
                 <IconChevronUp v-if="sortKey === 'robux' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'robux'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1467,7 +1467,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Player Name</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1475,23 +1475,23 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-emerald-700 dark:text-emerald-300" @click="setSort('capes')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-ok " @click="setSort('capes')">
                 <span>Capes</span>
                 <IconChevronUp v-if="sortKey === 'capes' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'capes'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-emerald-700 dark:text-emerald-300" @click="setSort('skins')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-ok " @click="setSort('skins')">
                 <span>Skins</span>
                 <IconChevronUp v-if="sortKey === 'skins' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'skins'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1512,7 +1512,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / SteamID</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1520,15 +1520,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-indigo-700 dark:text-indigo-300" @click="setSort('games')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('games')">
                 <span>Games</span>
                 <IconChevronUp v-if="sortKey === 'games' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'games'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1552,7 +1552,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>HoYoLAB Nickname</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1560,7 +1560,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1587,7 +1587,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Channel / Handle</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1595,15 +1595,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-red-700 dark:text-red-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-danger " @click="setSort('followers')">
                 <span>Subscribers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -1611,7 +1611,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Videos</span>
                 <IconChevronUp v-if="sortKey === 'videos' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'videos'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1632,7 +1632,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Handle</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1640,15 +1640,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-pink-700 dark:text-pink-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('followers')">
                 <span>Followers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -1656,7 +1656,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Following</span>
                 <IconChevronUp v-if="sortKey === 'following' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'following'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1664,7 +1664,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Posts &amp; Status</span>
                 <IconChevronUp v-if="sortKey === 'posts' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'posts'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
@@ -1682,7 +1682,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Handle</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1690,15 +1690,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-sky-700 dark:text-sky-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('followers')">
                 <span>Followers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -1706,7 +1706,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Following</span>
                 <IconChevronUp v-if="sortKey === 'following' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'following'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1714,7 +1714,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Tweets / Status</span>
                 <IconChevronUp v-if="sortKey === 'posts' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'posts'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
@@ -1732,7 +1732,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Streamer / Channel</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1740,15 +1740,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-purple-700 dark:text-purple-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('followers')">
                 <span>Followers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1772,7 +1772,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Developer</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1780,7 +1780,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country / Location</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -1788,15 +1788,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Public Repos</span>
                 <IconChevronUp v-if="sortKey === 'posts' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'posts'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-purple-700 dark:text-purple-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('followers')">
                 <span>Followers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1804,7 +1804,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Plan / Pro</span>
                 <IconChevronUp v-if="sortKey === 'plan' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'plan'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
@@ -1822,7 +1822,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Trader</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1830,23 +1830,23 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-teal-700 dark:text-teal-300" @click="setSort('plan')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-ok " @click="setSort('plan')">
                 <span>Plan / Tier</span>
                 <IconChevronUp v-if="sortKey === 'plan' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'plan'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-amber-700 dark:text-amber-300" @click="setSort('reputation')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-warn " @click="setSort('reputation')">
                 <span>Reputation</span>
                 <IconChevronUp v-if="sortKey === 'reputation' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'reputation'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1854,7 +1854,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Followers &amp; Ideas</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
@@ -1872,7 +1872,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / User</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1880,15 +1880,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-teal-700 dark:text-teal-300" @click="setSort('plan')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-ok " @click="setSort('plan')">
                 <span>Plan / Tier</span>
                 <IconChevronUp v-if="sortKey === 'plan' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'plan'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1912,7 +1912,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Host</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1920,7 +1920,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country / Address</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1947,7 +1947,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Member</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1955,7 +1955,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1963,7 +1963,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Plan / Quality</span>
                 <IconChevronUp v-if="sortKey === 'plan' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'plan'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -1987,7 +1987,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Customer / Account</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -1995,7 +1995,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -2022,7 +2022,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / ID</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -2030,15 +2030,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-indigo-700 dark:text-indigo-300" @click="setSort('games')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('games')">
                 <span>Games / Purchases</span>
                 <IconChevronUp v-if="sortKey === 'games' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'games'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -2062,7 +2062,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Reddit User</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -2070,15 +2070,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-orange-700 dark:text-orange-300" @click="setSort('karma')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-warn " @click="setSort('karma')">
                 <span>Karma</span>
                 <IconChevronUp v-if="sortKey === 'karma' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'karma'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -2102,7 +2102,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Handle</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -2110,15 +2110,15 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
-              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-purple-700 dark:text-purple-300" @click="setSort('followers')">
+              <button type="button" class="inline-flex items-center gap-1 hover:text-forest cursor-pointer text-neutral " @click="setSort('followers')">
                 <span>Followers</span>
                 <IconChevronUp v-if="sortKey === 'followers' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'followers'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -2126,7 +2126,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Following</span>
                 <IconChevronUp v-if="sortKey === 'following' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'following'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-28 px-3 py-3">
@@ -2134,7 +2134,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Posts</span>
                 <IconChevronUp v-if="sortKey === 'posts' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'posts'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -2155,7 +2155,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account / Email</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -2163,7 +2163,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-32 px-3 py-3">
@@ -2190,7 +2190,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Platform</span>
                 <IconChevronUp v-if="sortKey === 'platform' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'platform'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-48 px-3 py-3">
@@ -2198,7 +2198,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Account Identity</span>
                 <IconChevronUp v-if="sortKey === 'username' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'username'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-3 py-3">
@@ -2206,7 +2206,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Country</span>
                 <IconChevronUp v-if="sortKey === 'country' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'country'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-40 px-3 py-3">
@@ -2217,7 +2217,7 @@ function formatRelativeTime(dateStr: string): string {
                 <span>Key Attributes &amp; Speed</span>
                 <IconChevronUp v-if="sortKey === 'duration' && sortDir === 'asc'" :size="13" />
                 <IconChevronDown v-else-if="sortKey === 'duration'" :size="13" />
-                <IconChevronsUpDown v-else :size="13" class="text-muted/60" />
+                <IconChevronsUpDown v-else :size="13" class="text-muted" />
               </button>
             </th>
             <th scope="col" class="w-36 px-4 py-3 text-right">
@@ -2226,7 +2226,7 @@ function formatRelativeTime(dateStr: string): string {
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-line">
+        <tbody class="rows-resolve divide-y divide-line">
           <template v-for="s in paged" :key="s.id">
             <tr
               class="group align-middle transition-colors cursor-pointer"
@@ -2249,7 +2249,7 @@ function formatRelativeTime(dateStr: string): string {
                 <!-- Account / Username -->
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-pink-100 dark:bg-pink-950/60 border border-pink-300 dark:border-pink-800 text-pink-700 dark:text-pink-300 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /60 border border-neutral/30  text-neutral  font-bold text-[11px]">
                       {{ (s.metadata?.username as string || 'TT').slice(0, 2).toUpperCase() }}
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2273,19 +2273,19 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
 
                 <!-- Followers -->
                 <td class="px-3 py-3">
                   <span
                     v-if="s.metadata?.followers != null"
-                    class="inline-flex items-center gap-1 font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded border border-purple-200 dark:border-purple-800 text-[12px]"
+                    class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 px-2 py-0.5 rounded border border-neutral/30  text-[12px]"
                   >
-                    <IconUsers :size="11" class="text-purple-500" />
+                    <IconUsers :size="11" class="text-neutral" />
                     {{ formatStatNumber(s.metadata.followers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono" title="Not available">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono" title="Not available">—</span>
                 </td>
 
                 <!-- Following -->
@@ -2293,19 +2293,19 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-if="s.metadata?.following != null" class="font-mono font-semibold text-forest text-[12px]">
                     {{ formatStatNumber(s.metadata.following) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono" title="Not available">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono" title="Not available">—</span>
                 </td>
 
                 <!-- Likes -->
                 <td class="px-3 py-3">
                   <span
                     v-if="s.metadata?.likes != null"
-                    class="inline-flex items-center gap-1 font-mono font-bold text-pink-700 dark:text-pink-300 bg-pink-50 dark:bg-pink-950/40 px-2 py-0.5 rounded border border-pink-200 dark:border-pink-800 text-[12px]"
+                    class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 px-2 py-0.5 rounded border border-neutral/30  text-[12px]"
                   >
-                    <IconHeart :size="11" class="text-pink-600 fill-pink-600" />
+                    <IconHeart :size="11" class="text-neutral  fill-neutral" />
                     {{ formatStatNumber(s.metadata.likes) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono" title="Not available">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono" title="Not available">—</span>
                 </td>
 
                 <!-- Videos -->
@@ -2317,19 +2317,19 @@ function formatRelativeTime(dateStr: string): string {
                     <IconVideo :size="11" class="text-muted" />
                     {{ formatStatNumber(s.metadata.videos) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono" title="Not available">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono" title="Not available">—</span>
                 </td>
 
                 <!-- Coins / Balance -->
                 <td class="px-3 py-3">
                   <span
                     v-if="s.metadata?.coins != null || s.metadata?.balance != null"
-                    class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800"
+                    class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-warn  bg-warn-tile /40 px-2 py-0.5 rounded border border-warn/30 "
                   >
-                    <IconCoins :size="11" class="text-amber-600" />
+                    <IconCoins :size="11" class="text-warn" />
                     {{ s.metadata?.coins != null ? `${formatStatNumber(s.metadata.coins)} coins` : s.metadata?.balance }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -2337,7 +2337,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'discord'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconUser :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2360,23 +2360,23 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.nitro" class="inline-flex items-center gap-1 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold">
+                  <span v-if="s.metadata?.nitro" class="inline-flex items-center gap-1 rounded-cell bg-neutral-tile /40 text-neutral  border border-neutral/30  px-2 py-0.5 text-[11px] font-bold">
                     <IconSparkles :size="11" /> {{ s.metadata.nitro }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">None</span>
+                  <span v-else class="text-muted text-[12px]">None</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
-                    <span v-if="s.metadata?.twoFactor" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-if="s.metadata?.twoFactor" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                       2FA ON
                     </span>
-                    <span v-else-if="s.metadata?.twoFactor === false" class="rounded bg-sand text-muted border border-line px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-else-if="s.metadata?.twoFactor === false" class="rounded bg-sand text-muted border border-line px-1.5 py-0.2 text-[11px] font-bold">
                       2FA OFF
                     </span>
-                    <span v-if="s.metadata?.verified" class="rounded bg-blue-100 text-blue-800 border border-blue-200 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-if="s.metadata?.verified" class="rounded bg-neutral-tile /40 text-neutral  border border-neutral/30  px-1.5 py-0.2 text-[11px] font-bold">
                       Verified
                     </span>
                   </div>
@@ -2385,7 +2385,7 @@ function formatRelativeTime(dateStr: string): string {
                   <div class="flex flex-col text-[11px]">
                     <span v-if="s.metadata?.email" class="text-forest truncate max-w-[160px]" :title="String(s.metadata.email)">{{ s.metadata.email }}</span>
                     <span v-if="s.metadata?.phone" class="text-muted font-mono">{{ s.metadata.phone }}</span>
-                    <span v-if="!s.metadata?.email && !s.metadata?.phone" class="text-muted/60">—</span>
+                    <span v-if="!s.metadata?.email && !s.metadata?.phone" class="text-muted">—</span>
                   </div>
                 </td>
               </template>
@@ -2394,7 +2394,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'ai'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-teal-100 text-teal-800 border border-teal-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-ok-tile /40 text-ok  border border-ok/30  font-bold text-[11px]">
                       <IconBot :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2417,23 +2417,23 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.plan || s.metadata?.membership || s.metadata?.subscription" class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide bg-teal-100 text-teal-800 border border-teal-200">
+                  <span v-if="s.metadata?.plan || s.metadata?.membership || s.metadata?.subscription" class="inline-flex items-center gap-1 rounded-cell px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide bg-ok-tile /40 text-ok  border border-ok/30 ">
                     {{ String(s.metadata?.plan || s.metadata?.membership || s.metadata?.subscription) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">Free</span>
+                  <span v-else class="text-muted text-[12px]">Free</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
-                    <span v-if="s.metadata?.credits != null" class="font-mono text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
+                    <span v-if="s.metadata?.credits != null" class="font-mono text-[11px] font-bold text-ok  bg-ok-tile /40 border border-ok/30  px-1.5 py-0.2 rounded">
                       ${{ s.metadata.credits }}
                     </span>
-                    <span v-if="s.metadata?.twoFactor != null" class="rounded px-1.5 py-0.2 text-[10px] font-bold" :class="s.metadata.twoFactor ? 'bg-ok-tile text-green border border-green/30' : 'bg-sand text-muted border border-line'">
+                    <span v-if="s.metadata?.twoFactor != null" class="rounded px-1.5 py-0.2 text-[11px] font-bold" :class="s.metadata.twoFactor ? 'bg-ok-tile text-green border border-green/30' : 'bg-sand text-muted border border-line'">
                       {{ s.metadata.twoFactor ? '2FA ON' : '2FA OFF' }}
                     </span>
-                    <span v-if="s.metadata?.credits == null && s.metadata?.twoFactor == null" class="text-muted/60 text-[12px]">—</span>
+                    <span v-if="s.metadata?.credits == null && s.metadata?.twoFactor == null" class="text-muted text-[12px]">—</span>
                   </div>
                 </td>
               </template>
@@ -2442,7 +2442,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'roblox'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-warn-tile /40 text-warn  border border-warn/30  font-bold text-[11px]">
                       R
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2465,21 +2465,21 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span class="inline-flex items-center gap-1 font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[12px]">
-                    <IconCoins :size="11" class="text-amber-600" />
+                  <span class="inline-flex items-center gap-1 font-mono font-bold text-warn  bg-warn-tile /40 border border-warn/30  px-2 py-0.5 rounded text-[12px]">
+                    <IconCoins :size="11" class="text-warn" />
                     R$ {{ formatStatNumber(s.metadata?.robux ?? 0) }}
                   </span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.premium" class="rounded bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold">Premium</span>
-                  <span v-else class="text-muted/60 text-[12px]">Standard</span>
+                  <span v-if="s.metadata?.premium" class="rounded bg-ok-tile /40 text-ok  border border-ok/30  px-2 py-0.5 text-[11px] font-bold">Premium</span>
+                  <span v-else class="text-muted text-[12px]">Standard</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.friends != null" class="font-mono text-forest text-[12px] font-semibold">{{ formatStatNumber(s.metadata.friends) }}</span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
               </template>
 
@@ -2487,7 +2487,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'minecraft'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:border-emerald-800 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-ok-tile text-ok  border border-ok/30 /60  font-bold text-[11px]">
                       <IconGamepad2 :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2510,30 +2510,30 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span
-                    class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 text-[12px]"
+                    class="inline-flex items-center gap-1 font-mono font-bold text-ok  bg-ok-tile /40 px-2 py-0.5 rounded border border-ok/30  text-[12px]"
                   >
-                    <IconSparkles :size="11" class="text-emerald-600" />
+                    <IconSparkles :size="11" class="text-ok " />
                     {{ s.metadata?.capes ?? 0 }} capes
                   </span>
                 </td>
                 <td class="px-3 py-3">
                   <span
-                    class="inline-flex items-center gap-1 font-mono font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800 text-[12px]"
+                    class="inline-flex items-center gap-1 font-mono font-bold text-ok  bg-ok-tile /40 px-2 py-0.5 rounded border border-ok/30  text-[12px]"
                   >
-                    <IconUser :size="11" class="text-teal-600" />
+                    <IconUser :size="11" class="text-ok " />
                     {{ s.metadata?.skins ?? 0 }} skins
                   </span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
-                    <span class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.5 text-[10px] font-bold">
+                    <span class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.5 text-[11px] font-bold">
                       Java &amp; Bedrock
                     </span>
-                    <span v-if="s.metadata?.minecoins != null && Number(s.metadata.minecoins) > 0" class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                    <span v-if="s.metadata?.minecoins != null && Number(s.metadata.minecoins) > 0" class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-warn  bg-warn-tile /40 border border-warn/30  px-1.5 py-0.5 rounded">
                       <IconCoins :size="10" /> {{ s.metadata.minecoins }} MC
                     </span>
                   </div>
@@ -2544,7 +2544,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'steam'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconGamepad2 :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2567,29 +2567,29 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.games != null || s.metadata?.purchases != null" class="inline-flex items-center gap-1 font-mono font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[12px]">
+                  <span v-if="s.metadata?.games != null || s.metadata?.purchases != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 border border-neutral/30  px-2 py-0.5 rounded text-[12px]">
                     <IconGamepad2 :size="11" /> {{ formatStatNumber(s.metadata?.games ?? s.metadata?.purchases) }} games
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.wallet || s.metadata?.balance" class="font-mono font-bold text-emerald-800 text-[12px]">
+                  <span v-if="s.metadata?.wallet || s.metadata?.balance" class="font-mono font-bold text-ok  text-[12px]">
                     {{ s.metadata.wallet || s.metadata.balance }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span
                     v-if="s.metadata?.steamGuard"
-                    class="rounded px-1.5 py-0.5 text-[10px] font-bold border"
+                    class="rounded px-1.5 py-0.5 text-[11px] font-bold border"
                     :class="s.metadata.steamGuard === 'Disabled' ? 'bg-danger-tile text-danger border-danger/30' : 'bg-ok-tile text-green border-green/30'"
                   >
                     {{ s.metadata.steamGuard }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -2597,7 +2597,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'hoyolab'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 border border-blue-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconSparkles :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2620,29 +2620,29 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.genshinAr || s.metadata?.level" class="rounded bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 text-[11px] font-bold font-mono">
+                  <span v-if="s.metadata?.genshinAr || s.metadata?.level" class="rounded bg-warn-tile /40 text-warn  border border-warn/30  px-2 py-0.5 text-[11px] font-bold font-mono">
                     AR {{ s.metadata.genshinAr || s.metadata.level }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.hsrLevel" class="rounded bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 text-[11px] font-bold font-mono">
+                  <span v-if="s.metadata?.hsrLevel" class="rounded bg-neutral-tile /40 text-neutral  border border-neutral/30  px-2 py-0.5 text-[11px] font-bold font-mono">
                     TL {{ s.metadata.hsrLevel }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
                     <span v-if="s.metadata?.gamesCount" class="font-mono text-[11px] text-forest font-bold">
                       {{ s.metadata.gamesCount }} games
                     </span>
-                    <span v-if="s.metadata?.signedIn" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-if="s.metadata?.signedIn" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                       Check-in
                     </span>
-                    <span v-if="!s.metadata?.gamesCount && !s.metadata?.signedIn" class="text-muted/60 text-[12px] font-mono">Active</span>
+                    <span v-if="!s.metadata?.gamesCount && !s.metadata?.signedIn" class="text-muted text-[12px] font-mono">Active</span>
                   </div>
                 </td>
               </template>
@@ -2651,7 +2651,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'youtube'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-red-100 text-red-700 border border-red-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-danger-tile /40 text-danger  border border-danger/30  font-bold text-[11px]">
                       <IconVideo :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2674,20 +2674,20 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.subscribers != null" class="inline-flex items-center gap-1 font-mono font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded border border-red-200 dark:border-red-800 text-[12px]">
-                    <IconUsers :size="11" class="text-red-600" />
+                  <span v-if="s.metadata?.subscribers != null" class="inline-flex items-center gap-1 font-mono font-bold text-danger  bg-danger-tile /40 px-2 py-0.5 rounded border border-danger/30  text-[12px]">
+                    <IconUsers :size="11" class="text-danger " />
                     {{ formatStatNumber(s.metadata.subscribers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.videos != null" class="font-mono text-forest text-[12px] font-semibold">
                     {{ formatStatNumber(s.metadata.videos) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.views != null" class="font-mono text-muted text-[12px]">
@@ -2696,7 +2696,7 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-else-if="s.metadata?.profile" class="text-[11px] text-forest underline truncate max-w-[120px] block">
                     Channel
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -2704,7 +2704,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'instagram'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-pink-100 text-pink-700 border border-pink-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconCamera :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2727,30 +2727,30 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.followers != null" class="inline-flex items-center gap-1 font-mono font-bold text-pink-700 dark:text-pink-300 bg-pink-50 dark:bg-pink-950/40 px-2 py-0.5 rounded border border-pink-200 dark:border-pink-800 text-[12px]">
-                    <IconUsers :size="11" class="text-pink-600" />
+                  <span v-if="s.metadata?.followers != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 px-2 py-0.5 rounded border border-neutral/30  text-[12px]">
+                    <IconUsers :size="11" class="text-neutral " />
                     {{ formatStatNumber(s.metadata.followers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.following != null" class="font-mono text-forest text-[12px] font-semibold">
                     {{ formatStatNumber(s.metadata.following) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
                     <span v-if="s.metadata?.posts != null" class="font-mono text-forest text-[12px] font-semibold">
                       {{ formatStatNumber(s.metadata.posts) }} posts
                     </span>
-                    <span v-if="s.metadata?.verified || s.metadata?.isVerified" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-if="s.metadata?.verified || s.metadata?.isVerified" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                       Verified
                     </span>
-                    <span v-if="s.metadata?.isBusiness" class="rounded bg-sand text-muted border border-line px-1.5 py-0.2 text-[10px]">
+                    <span v-if="s.metadata?.isBusiness" class="rounded bg-sand text-muted border border-line px-1.5 py-0.2 text-[11px]">
                       Business
                     </span>
                   </div>
@@ -2761,7 +2761,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'twitter'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-sky-100 text-sky-700 border border-sky-200 font-extrabold text-[12px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-extrabold text-[12px]">
                       𝕏
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2784,27 +2784,27 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.followers != null" class="inline-flex items-center gap-1 font-mono font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded border border-sky-200 dark:border-sky-800 text-[12px]">
-                    <IconUsers :size="11" class="text-sky-600" />
+                  <span v-if="s.metadata?.followers != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 px-2 py-0.5 rounded border border-neutral/30  text-[12px]">
+                    <IconUsers :size="11" class="text-neutral " />
                     {{ formatStatNumber(s.metadata.followers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.following != null" class="font-mono text-forest text-[12px] font-semibold">
                     {{ formatStatNumber(s.metadata.following) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
                     <span v-if="s.metadata?.statusesCount != null || s.metadata?.posts != null" class="font-mono text-forest text-[12px] font-semibold">
                       {{ formatStatNumber(s.metadata?.statusesCount ?? s.metadata?.posts) }} tweets
                     </span>
-                    <span v-if="s.metadata?.verified || s.metadata?.isBlueVerified" class="rounded bg-sky-100 text-sky-800 border border-sky-200 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-if="s.metadata?.verified || s.metadata?.isBlueVerified" class="rounded bg-neutral-tile /40 text-neutral  border border-neutral/30  px-1.5 py-0.2 text-[11px] font-bold">
                       Verified
                     </span>
                   </div>
@@ -2815,7 +2815,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'twitch'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-purple-100 text-purple-700 border border-purple-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconTv :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2838,28 +2838,28 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.followers != null" class="inline-flex items-center gap-1 font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded border border-purple-200 dark:border-purple-800 text-[12px]">
-                    <IconUsers :size="11" class="text-purple-600" />
+                  <span v-if="s.metadata?.followers != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 px-2 py-0.5 rounded border border-neutral/30  text-[12px]">
+                    <IconUsers :size="11" class="text-neutral " />
                     {{ formatStatNumber(s.metadata.followers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.partner" class="rounded bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 text-[11px] font-bold">Partner</span>
-                  <span v-else-if="s.metadata?.affiliate" class="rounded bg-teal-100 text-teal-800 border border-teal-200 px-2 py-0.5 text-[11px] font-bold">Affiliate</span>
-                  <span v-else class="text-muted/60 text-[12px]">User</span>
+                  <span v-if="s.metadata?.partner" class="rounded bg-neutral-tile /40 text-neutral  border border-neutral/30  px-2 py-0.5 text-[11px] font-bold">Partner</span>
+                  <span v-else-if="s.metadata?.affiliate" class="rounded bg-ok-tile /40 text-ok  border border-ok/30  px-2 py-0.5 text-[11px] font-bold">Affiliate</span>
+                  <span v-else class="text-muted text-[12px]">User</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.views != null" class="font-mono text-muted text-[12px]">
                     {{ formatStatNumber(s.metadata.views) }} views
                   </span>
-                  <span v-else-if="s.metadata?.bits != null" class="font-mono text-amber-700 text-[12px] font-bold">
+                  <span v-else-if="s.metadata?.bits != null" class="font-mono text-warn  text-[12px] font-bold">
                     {{ s.metadata.bits }} bits
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -2893,26 +2893,26 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-else-if="s.metadata?.location" class="text-[12px] font-medium text-forest truncate max-w-[110px]" :title="String(s.metadata.location)">
                     {{ s.metadata.location }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.publicRepos != null || s.metadata?.repos != null" class="inline-flex items-center gap-1 font-mono font-bold text-forest text-[12px]">
                     <IconFolder :size="11" class="text-muted" />
                     {{ formatStatNumber(s.metadata?.publicRepos ?? s.metadata?.repos) }} repos
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.followers != null" class="font-mono text-purple-700 dark:text-purple-300 font-bold text-[12px]">
+                  <span v-if="s.metadata?.followers != null" class="font-mono text-neutral  font-bold text-[12px]">
                     {{ formatStatNumber(s.metadata.followers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.plan" class="rounded bg-teal-100 text-teal-800 border border-teal-200 px-2 py-0.5 text-[11px] font-bold uppercase">
+                  <span v-if="s.metadata?.plan" class="rounded bg-ok-tile /40 text-ok  border border-ok/30  px-2 py-0.5 text-[11px] font-bold uppercase">
                     {{ s.metadata.plan }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">Free</span>
+                  <span v-else class="text-muted text-[12px]">Free</span>
                 </td>
               </template>
 
@@ -2920,7 +2920,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'tradingview'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-ok-tile /40 text-ok  border border-ok/30  font-bold text-[11px]">
                       <IconTrendingUp :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2943,19 +2943,19 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase bg-teal-100 text-teal-800 border border-teal-200">
+                  <span class="inline-flex items-center rounded-cell px-2 py-0.5 text-[11px] font-extrabold uppercase bg-ok-tile /40 text-ok  border border-ok/30 ">
                     {{ s.metadata?.plan || (s.metadata?.isPro ? 'Pro' : 'Basic') }}
                   </span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.reputation != null" class="inline-flex items-center gap-1 font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[12px]">
-                    <IconAward :size="11" class="text-amber-600" />
+                  <span v-if="s.metadata?.reputation != null" class="inline-flex items-center gap-1 font-mono font-bold text-warn  bg-warn-tile /40 border border-warn/30  px-2 py-0.5 rounded text-[12px]">
+                    <IconAward :size="11" class="text-warn" />
                     {{ formatStatNumber(s.metadata.reputation) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-col text-[11px]">
@@ -2965,7 +2965,7 @@ function formatRelativeTime(dateStr: string): string {
                     <span v-if="s.metadata?.ideas != null" class="text-muted">
                       {{ s.metadata.ideas }} ideas
                     </span>
-                    <span v-if="s.metadata?.followers == null && s.metadata?.ideas == null" class="text-muted/60">—</span>
+                    <span v-if="s.metadata?.followers == null && s.metadata?.ideas == null" class="text-muted">—</span>
                   </div>
                 </td>
               </template>
@@ -2974,7 +2974,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'seo'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 border border-blue-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconSearch :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -2997,28 +2997,28 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase bg-teal-100 text-teal-800 border border-teal-200">
+                  <span class="inline-flex items-center rounded-cell px-2 py-0.5 text-[11px] font-extrabold uppercase bg-ok-tile /40 text-ok  border border-ok/30 ">
                     {{ s.metadata?.plan || (s.metadata?.isPro ? 'Pro' : 'Free') }}
                   </span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.credits != null" class="inline-flex items-center gap-1 font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[12px]">
-                    <IconCoins :size="11" class="text-blue-600" />
+                  <span v-if="s.metadata?.credits != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 border border-neutral/30  px-2 py-0.5 rounded text-[12px]">
+                    <IconCoins :size="11" class="text-neutral " />
                     {{ formatStatNumber(s.metadata.credits) }}
                   </span>
-                  <span v-else-if="s.metadata?.limits != null" class="inline-flex items-center gap-1 font-mono font-bold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded text-[12px]">
+                  <span v-else-if="s.metadata?.limits != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 border border-neutral/30  px-2 py-0.5 rounded text-[12px]">
                     {{ formatStatNumber(s.metadata.limits) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.projects != null || s.metadata?.workspaces != null" class="text-[12px] font-medium text-forest">
                     {{ s.metadata?.projects ?? s.metadata?.workspaces }} active
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -3026,7 +3026,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'airbnb'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-danger-tile /40 text-danger  border border-danger/30  font-bold text-[11px]">
                       <IconHome :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -3052,13 +3052,13 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-else-if="s.metadata?.country" class="text-[12px] font-medium text-forest truncate max-w-[110px]">
                     {{ s.metadata.country }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.superhost" class="rounded bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 text-[11px] font-bold">
+                  <span v-if="s.metadata?.superhost" class="rounded bg-danger-tile /40 text-danger  border border-danger/30  px-2 py-0.5 text-[11px] font-bold">
                     Superhost
                   </span>
-                  <span v-else-if="s.metadata?.isHost" class="rounded bg-teal-100 text-teal-800 border border-teal-200 px-2 py-0.5 text-[11px] font-bold">
+                  <span v-else-if="s.metadata?.isHost" class="rounded bg-ok-tile /40 text-ok  border border-ok/30  px-2 py-0.5 text-[11px] font-bold">
                     Host
                   </span>
                   <span v-else class="rounded bg-sand text-muted border border-line px-2 py-0.5 text-[11px]">
@@ -3069,13 +3069,13 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-if="s.metadata?.phone" class="font-mono text-forest text-[12px] truncate max-w-[110px] block" :title="String(s.metadata.phone)">
                     {{ s.metadata.phone }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.email" class="text-[12px] text-forest truncate max-w-[130px] block" :title="String(s.metadata.email)">
                     {{ s.metadata.email }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -3083,7 +3083,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'streaming'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-ok-tile /40 text-ok  border border-ok/30  font-bold text-[11px]">
                       <IconPlayCircle :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -3106,10 +3106,10 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase bg-teal-100 text-teal-800 border border-teal-200">
+                  <span class="inline-flex items-center rounded-cell px-2 py-0.5 text-[11px] font-extrabold uppercase bg-ok-tile /40 text-ok  border border-ok/30 ">
                     {{ s.metadata?.plan || s.metadata?.tier || 'Premium' }}
                   </span>
                 </td>
@@ -3120,7 +3120,7 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-else-if="s.metadata?.devices != null" class="font-mono text-forest text-[12px]">
                     {{ s.metadata.devices }} screens
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">Standard</span>
+                  <span v-else class="text-muted text-[12px]">Standard</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.nextBilling || s.metadata?.renewal" class="font-mono text-forest text-[11px]">
@@ -3129,7 +3129,7 @@ function formatRelativeTime(dateStr: string): string {
                   <span v-else-if="s.metadata?.paymentMethod" class="text-[11px] text-forest truncate max-w-[110px] block">
                     {{ s.metadata.paymentMethod }}
                   </span>
-                  <span v-else class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                  <span v-else class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                     Active
                   </span>
                 </td>
@@ -3139,7 +3139,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'amazon'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-warn-tile /40 text-warn  border border-warn/30  font-bold text-[11px]">
                       <IconShoppingBag :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -3162,25 +3162,25 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.prime || s.metadata?.isPrime" class="rounded bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 text-[11px] font-bold">
+                  <span v-if="s.metadata?.prime || s.metadata?.isPrime" class="rounded bg-neutral-tile /40 text-neutral  border border-neutral/30  px-2 py-0.5 text-[11px] font-bold">
                     Prime
                   </span>
-                  <span v-else-if="s.metadata?.geniusLevel" class="rounded bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold">
+                  <span v-else-if="s.metadata?.geniusLevel" class="rounded bg-neutral-tile /40 text-neutral  border border-neutral/30  px-2 py-0.5 text-[11px] font-bold">
                     Genius {{ s.metadata.geniusLevel }}
                   </span>
                   <span v-else-if="s.metadata?.plan" class="rounded bg-sand text-muted border border-line px-2 py-0.5 text-[11px]">
                     {{ s.metadata.plan }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">Member</span>
+                  <span v-else class="text-muted text-[12px]">Member</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.balance || s.metadata?.giftCard || s.metadata?.currency" class="font-mono font-bold text-emerald-800 text-[12px]">
+                  <span v-if="s.metadata?.balance || s.metadata?.giftCard || s.metadata?.currency" class="font-mono font-bold text-ok  text-[12px]">
                     {{ s.metadata.balance || s.metadata.giftCard || s.metadata.currency }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
@@ -3190,7 +3190,7 @@ function formatRelativeTime(dateStr: string): string {
                     <span v-if="s.metadata?.payments != null" class="font-mono text-muted text-[11px]">
                       {{ s.metadata.payments }} cards
                     </span>
-                    <span v-if="s.metadata?.orders == null && s.metadata?.payments == null" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                    <span v-if="s.metadata?.orders == null && s.metadata?.payments == null" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                       Verified
                     </span>
                   </div>
@@ -3201,7 +3201,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'gaming'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-tile /40 text-neutral  border border-neutral/30  font-bold text-[11px]">
                       <IconGamepad2 :size="13" />
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -3224,25 +3224,25 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.games != null || s.metadata?.purchases != null" class="inline-flex items-center gap-1 font-mono font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded text-[12px]">
+                  <span v-if="s.metadata?.games != null || s.metadata?.purchases != null" class="inline-flex items-center gap-1 font-mono font-bold text-neutral  bg-neutral-tile /40 border border-neutral/30  px-2 py-0.5 rounded text-[12px]">
                     <IconGamepad2 :size="11" /> {{ formatStatNumber(s.metadata?.games ?? s.metadata?.purchases) }} games
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.balance || s.metadata?.wallet" class="font-mono font-bold text-emerald-800 text-[12px]">
+                  <span v-if="s.metadata?.balance || s.metadata?.wallet" class="font-mono font-bold text-ok  text-[12px]">
                     {{ s.metadata.balance || s.metadata.wallet }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.level || s.metadata?.hsrLevel" class="font-mono text-[12px] text-forest">
                     Lvl {{ s.metadata?.level || s.metadata?.hsrLevel }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
               </template>
 
@@ -3250,7 +3250,7 @@ function formatRelativeTime(dateStr: string): string {
               <template v-else-if="activePlatformCategory === 'reddit'">
                 <td class="px-3 py-3">
                   <div class="flex items-center gap-2">
-                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-orange-100 text-orange-800 border border-orange-200 font-bold text-[11px]">
+                    <div class="grid size-7 shrink-0 place-items-center rounded-full bg-warn-tile /40 text-warn  border border-warn/30  font-bold text-[11px]">
                       u/
                     </div>
                     <div class="min-w-0 max-w-[170px]">
@@ -3273,24 +3273,24 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span class="inline-flex items-center gap-1 font-mono font-bold text-orange-800 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded text-[12px]">
+                  <span class="inline-flex items-center gap-1 font-mono font-bold text-warn  bg-warn-tile /40 border border-warn/30  px-2 py-0.5 rounded text-[12px]">
                     {{ formatStatNumber(s.metadata?.karma ?? 0) }} karma
                   </span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.coins != null || s.metadata?.gold" class="font-mono text-amber-800 font-semibold text-[12px]">
+                  <span v-if="s.metadata?.coins != null || s.metadata?.gold" class="font-mono text-warn  font-semibold text-[12px]">
                     {{ s.metadata?.coins != null ? `${s.metadata.coins} coins` : 'Gold' }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">0 coins</span>
+                  <span v-else class="text-muted text-[12px]">0 coins</span>
                 </td>
                 <td class="px-3 py-3">
                   <div class="flex flex-wrap items-center gap-1">
-                    <span v-if="s.metadata?.suspended" class="rounded bg-danger-tile text-danger border border-danger/30 px-1.5 py-0.2 text-[10px] font-bold">Suspended</span>
-                    <span v-else-if="s.metadata?.verified" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">Verified</span>
-                    <span v-if="s.metadata?.premium" class="rounded bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.2 text-[10px] font-bold">Premium</span>
+                    <span v-if="s.metadata?.suspended" class="rounded bg-danger-tile text-danger border border-danger/30 px-1.5 py-0.2 text-[11px] font-bold">Suspended</span>
+                    <span v-else-if="s.metadata?.verified" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">Verified</span>
+                    <span v-if="s.metadata?.premium" class="rounded bg-warn-tile /40 text-warn  border border-warn/30  px-1.5 py-0.2 text-[11px] font-bold">Premium</span>
                   </div>
                 </td>
               </template>
@@ -3322,31 +3322,31 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.followers != null" class="font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-[12px]">
+                  <span v-if="s.metadata?.followers != null" class="font-mono font-bold text-neutral  bg-neutral-tile /40 px-2 py-0.5 rounded border border-neutral/30  text-[12px]">
                     {{ formatStatNumber(s.metadata.followers) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.following != null || s.metadata?.friends != null" class="font-mono font-semibold text-forest text-[12px]">
                     {{ formatStatNumber(s.metadata?.following ?? s.metadata?.friends) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.posts != null || s.metadata?.publicRepos != null" class="font-mono text-forest text-[12px]">
                     {{ formatStatNumber(s.metadata?.posts ?? s.metadata?.publicRepos) }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.verified || s.metadata?.isVerified || s.metadata?.partnership" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                  <span v-if="s.metadata?.verified || s.metadata?.isVerified || s.metadata?.partnership" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                     {{ s.metadata?.partnership ? 'Partner' : 'Verified' }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
               </template>
 
@@ -3377,25 +3377,25 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
                 <td class="px-3 py-3">
                   <span v-if="s.metadata?.plan || s.metadata?.geniusLevel" class="font-bold text-forest text-[12px]">
                     {{ s.metadata?.plan || `Genius ${s.metadata?.geniusLevel}` }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.balance || s.metadata?.currency" class="font-mono font-bold text-emerald-800 text-[12px]">
+                  <span v-if="s.metadata?.balance || s.metadata?.currency" class="font-mono font-bold text-ok  text-[12px]">
                     {{ s.metadata?.balance || s.metadata?.currency }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px]">—</span>
+                  <span v-else class="text-muted text-[12px]">—</span>
                 </td>
                 <td class="px-3 py-3">
-                  <span v-if="s.metadata?.status" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[10px] font-bold">
+                  <span v-if="s.metadata?.status" class="rounded bg-ok-tile text-green border border-green/30 px-1.5 py-0.2 text-[11px] font-bold">
                     {{ s.metadata.status }}
                   </span>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
               </template>
 
@@ -3406,7 +3406,7 @@ function formatRelativeTime(dateStr: string): string {
                   <div class="flex flex-col gap-0.5">
                     <button
                       type="button"
-                      class="inline-flex self-start items-center rounded-full px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase hover:opacity-85 cursor-pointer"
+                      class="inline-flex self-start items-center rounded-cell px-2 py-0.5 text-[11px] font-extrabold tracking-wider uppercase hover:opacity-85 cursor-pointer"
                       :class="platformBadgeClass(s.platform)"
                       :title="`Filter only ${s.platform}`"
                       @click.stop="platformFilter = s.platform || 'generic'"
@@ -3446,21 +3446,21 @@ function formatRelativeTime(dateStr: string): string {
                       {{ getSessionCountry(s)!.name }}
                     </span>
                   </div>
-                  <span v-else class="text-muted/60 text-[12px] font-mono">—</span>
+                  <span v-else class="text-muted text-[12px] font-mono">—</span>
                 </td>
 
                 <!-- Primary Metric -->
                 <td class="px-3 py-3">
                   <div v-if="getPrimaryMetric(s)">
                     <span
-                      class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold border shadow-2xs"
+                      class="inline-flex items-center gap-1 rounded-cell px-2 py-0.5 text-[11px] font-bold border shadow-2xs"
                       :class="getPrimaryMetric(s)!.pillClass"
                     >
-                      <span class="text-[10px] uppercase font-semibold text-muted">{{ getPrimaryMetric(s)!.label }}:</span>
+                      <span class="text-[11px] uppercase font-semibold text-muted">{{ getPrimaryMetric(s)!.label }}:</span>
                       <span>{{ getPrimaryMetric(s)!.value }}</span>
                     </span>
                   </div>
-                  <div v-else class="text-[12px] text-muted/60">—</div>
+                  <div v-else class="text-[12px] text-muted">—</div>
                 </td>
 
                 <!-- Key Attributes -->
@@ -3469,16 +3469,16 @@ function formatRelativeTime(dateStr: string): string {
                     <span
                       v-for="b in getSecondaryBadges(s).slice(0, 3)"
                       :key="b.label"
-                      class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold border"
+                      class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold border"
                       :class="b.pillClass || 'bg-cream border-line text-forest'"
                     >
-                      <span class="uppercase text-muted text-[9px]">{{ b.label }}:</span>
+                      <span class="uppercase text-muted text-[11px]">{{ b.label }}:</span>
                       <span class="font-bold">{{ b.value }}</span>
                     </span>
                     <button
                       v-if="getSecondaryBadges(s).length > 3"
                       type="button"
-                      class="inline-flex items-center rounded border border-line bg-sand px-1.5 py-0.5 text-[10px] font-bold text-muted hover:text-forest transition-colors cursor-pointer"
+                      class="inline-flex items-center rounded border border-line bg-sand px-1.5 py-0.5 text-[11px] font-bold text-muted hover:text-forest transition-colors cursor-pointer"
                       title="View all details"
                       @click.stop="openDetail(s)"
                     >
@@ -3573,7 +3573,7 @@ function formatRelativeTime(dateStr: string): string {
                     :key="b.label"
                     class="flex flex-col rounded-card bg-panel/70 p-2 border border-line/60"
                   >
-                    <dt class="text-[10px] uppercase font-bold tracking-wider text-muted">{{ b.label }}</dt>
+                    <dt class="text-[11px] uppercase font-bold tracking-wider text-muted">{{ b.label }}</dt>
                     <dd class="mt-0.5 font-semibold text-forest break-words">{{ b.value }}</dd>
                   </div>
                 </dl>

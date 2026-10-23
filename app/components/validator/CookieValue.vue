@@ -33,14 +33,14 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 <template>
   <span class="inline-flex items-center gap-1.5">
     <code
-      class="max-w-[22ch] truncate rounded-md bg-sand px-1.5 py-0.5 font-mono text-[12px] text-ink2"
+      class="max-w-[22ch] truncate rounded-cell bg-sand px-1.5 py-0.5 font-mono text-[12px] text-ink2"
       :title="revealed ? value : undefined"
     >{{ shown }}</code>
 
     <button
       v-if="canReveal"
       type="button"
-      class="grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-sand hover:text-forest cursor-pointer"
+      class="grid size-6 shrink-0 place-items-center rounded-cell text-muted transition-colors hover:bg-sand hover:text-forest cursor-pointer"
       :aria-label="revealed ? `Hide value of ${name}` : `Reveal value of ${name}`"
       :aria-pressed="revealed"
       @click="revealed = !revealed"
@@ -52,7 +52,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
     <button
       v-if="canReveal"
       type="button"
-      class="grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-sand hover:text-forest cursor-pointer"
+      class="grid size-6 shrink-0 place-items-center rounded-cell text-muted transition-colors hover:bg-sand hover:text-forest cursor-pointer"
       :aria-label="`Copy value of ${name}`"
       @click="copy"
     >

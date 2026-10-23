@@ -34,7 +34,7 @@ useSeoMeta({
       <div>
         <button
           type="button"
-          class="mt-7 cursor-pointer rounded-full bg-forest px-6 py-3 text-[14px] font-bold text-cream transition-colors hover:bg-green"
+          class="mt-7 cursor-pointer rounded-cell bg-forest px-6 py-3 text-[14px] font-bold text-cream transition-colors hover:bg-green"
           @click="clearError({ redirect: '/' })"
         >
           Back to the validator

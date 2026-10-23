@@ -1052,7 +1052,7 @@ test('expiration normalizer accurately handles float seconds, -1 session, and HT
   assert.equal(expNeg.status, 'session')
 
   // HTTP Date string
-  const expDate = normalizeExpiration('Wed, 21 Oct 2026 07:28:00 GMT')
+  const expDate = normalizeExpiration('21 Oct 2099 07:28:00 GMT')
   assert.equal(expDate.unit, 'milliseconds')
   assert.equal(expDate.status, 'expires')
   assert.ok(expDate.timestampMs && expDate.timestampMs > 0)

@@ -164,9 +164,9 @@ function applyCatalogRecipe(r: RecipeDefinition) {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+  <div class="overlay-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/70 backdrop-blur-xs">
     <div
-      class="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-panel border border-line bg-panel shadow-2xl text-left overflow-hidden"
+      class="panel-in relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-panel border border-line bg-panel shadow-2xl text-left overflow-hidden"
     >
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-line bg-surface/50">
@@ -176,7 +176,7 @@ function applyCatalogRecipe(r: RecipeDefinition) {
           </span>
           <div>
             <h2 class="text-[16px] font-bold text-forest">Add Website / Platform</h2>
-            <p class="text-[11px] text-muted">
+            <p class="text-[12px] text-muted">
               Auto-learn validation recipes via Twin-Context probe or choose from catalog
             </p>
           </div>
@@ -270,7 +270,7 @@ function applyCatalogRecipe(r: RecipeDefinition) {
               placeholder="Paste 1 Netscape cookie line or raw session string (e.g. sid=xyz; token=abc)"
               class="w-full px-3 py-2 text-[12px] font-mono rounded-field border border-line bg-surface text-forest focus:border-green focus:outline-hidden"
             />
-            <p class="mt-1 text-[11px] text-muted">
+            <p class="mt-1 text-[12px] text-muted">
               The Twin-Context probe launches 2 parallel tabs: Clean (0 cookies) vs Authenticated (with sample cookies) to auto-discover divergence.
             </p>
           </div>
@@ -278,7 +278,7 @@ function applyCatalogRecipe(r: RecipeDefinition) {
           <div class="flex items-center justify-between pt-2">
             <button
               :disabled="probing || !probeDomain.trim()"
-              class="px-4 py-2 rounded-field bg-green text-cream font-bold text-[13px] hover:bg-green/90 transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+              class="px-4 py-2 rounded-field bg-green text-cream font-bold text-[13px] hover:bg-green/90 transition-colors disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer shadow-xs"
               @click="handleRunProbe"
             >
               <span v-if="probing" class="size-3.5 border-2 border-cream/30 border-t-cream rounded-full animate-spin" />
@@ -293,7 +293,7 @@ function applyCatalogRecipe(r: RecipeDefinition) {
               <div class="flex items-center gap-2">
                 <span class="font-bold text-[13px] text-forest">Auto-Discovery Verdict:</span>
                 <span
-                  class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono"
+                  class="px-2 py-0.5 rounded-cell text-[11px] font-bold font-mono"
                   :class="
                     probeResult.confidence >= 0.8
                       ? 'bg-ok/15 text-ok'
@@ -397,16 +397,16 @@ function applyCatalogRecipe(r: RecipeDefinition) {
               <div>
                 <div class="flex items-center gap-2">
                   <span class="text-[13px] font-bold text-forest">{{ r.name }}</span>
-                  <span class="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-sand text-forest">{{ r.hostname }}</span>
-                  <span v-if="r.isBuiltin" class="text-[9px] px-1.5 py-0.2 rounded-full font-bold bg-ok/15 text-ok uppercase">
+                  <span class="text-[11px] px-1.5 py-0.2 rounded-cell font-mono bg-sand text-forest">{{ r.hostname }}</span>
+                  <span v-if="r.isBuiltin" class="text-[11px] px-1.5 py-0.2 rounded-cell font-bold bg-ok/15 text-ok uppercase">
                     Verified
                   </span>
-                  <span v-else class="text-[9px] px-1.5 py-0.2 rounded-full font-bold bg-green/15 text-green uppercase">
+                  <span v-else class="text-[11px] px-1.5 py-0.2 rounded-cell font-bold bg-green/15 text-green uppercase">
                     Custom DB
                   </span>
                 </div>
-                <p class="mt-0.5 text-[11px] text-muted">{{ r.description || r.validationUrl }}</p>
-                <div class="mt-1 flex items-center gap-2 text-[10px] font-mono text-muted">
+                <p class="mt-0.5 text-[12px] text-muted">{{ r.description || r.validationUrl }}</p>
+                <div class="mt-1 flex items-center gap-2 text-[11px] font-mono text-muted">
                   <span>{{ r.successType.toUpperCase() }}: <span class="text-body font-semibold">{{ r.successValue || '200 OK' }}</span></span>
                   <span v-if="r.requiredCookies?.length" class="text-green font-bold">Cookies: {{ r.requiredCookies.join(', ') }}</span>
                 </div>

@@ -75,17 +75,13 @@ const getCategoryCount = (cat: Category | 'all') => {
 
 <template>
   <UiContainer class="py-8 sm:py-10">
-    <header class="max-w-2xl">
-      <p class="text-[12px] font-extrabold tracking-[0.14em] text-green uppercase">
-        Targeted Validation
-      </p>
-      <h1 class="mt-2 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.05] font-bold tracking-[-0.03em] text-forest">
-        Platforms &amp; Target Filter
+    <header class="max-w-3xl">
+      <h1 class="sign-title text-[clamp(32px,4.8vw,46px)] text-forest">
+        Platforms &amp; target filter
       </h1>
-      <p class="mt-3 text-[15px] leading-relaxed text-body">
-        Select which platforms you want to check cookies for. When the target filter is enabled,
-        cookie imports and folder scans will <span class="font-semibold text-forest">only check cookies belonging to your added platforms</span>,
-        discarding all other unwanted domains and trackers.
+      <p class="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-body">
+        Choose which platforms the run should check. With the target filter enabled, imports and
+        folder scans only check cookies belonging to your added platforms, discarding the rest.
       </p>
     </header>
 
@@ -119,7 +115,7 @@ const getCategoryCount = (cat: Category | 'all') => {
               aria-label="Toggle target validation filter"
             >
             <div
-              class="w-11 h-6 bg-sand-deep peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green"
+              class="w-11 h-6 bg-sand-deep peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white dark:peer-checked:after:border-forest after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-forest after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green"
             />
             <span class="ml-2.5 text-[13px] font-bold text-forest">
               {{ filterEnabled ? 'Filter Enabled' : 'Filter Disabled' }}
@@ -150,13 +146,13 @@ const getCategoryCount = (cat: Category | 'all') => {
               class="w-full rounded-field border border-line bg-cream px-3 py-2 text-[13px] text-forest placeholder:text-muted focus:outline-none focus:border-green"
               @keydown.enter.prevent="handleAddCustom"
             >
-            <p v-if="customDomainError" class="mt-1 text-[11px] text-danger font-semibold">
+            <p v-if="customDomainError" class="mt-1 text-[12px] text-danger font-semibold">
               {{ customDomainError }}
             </p>
           </div>
           <button
             type="button"
-            class="rounded-field bg-green px-4 py-2 text-[13px] font-bold text-white hover:bg-forest transition-colors cursor-pointer shrink-0"
+            class="rounded-field bg-green px-4 py-2 text-[13px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer shrink-0"
             @click="handleAddCustom"
           >
             + Add Domain
@@ -169,12 +165,12 @@ const getCategoryCount = (cat: Category | 'all') => {
           <span
             v-for="custom in customSites"
             :key="custom"
-            class="inline-flex items-center gap-1.5 rounded-full bg-forest text-cream px-3 py-1 text-[12px] font-semibold"
+            class="inline-flex items-center gap-1.5 rounded-field bg-forest text-cream px-3 py-1 text-[12px] font-semibold"
           >
             <span>{{ custom }}</span>
             <button
               type="button"
-              class="text-cream/70 hover:text-white cursor-pointer"
+              class="text-cream/70 hover:text-cream cursor-pointer"
               title="Remove domain"
               @click="removeCustomSite(custom)"
             >
@@ -221,16 +217,16 @@ const getCategoryCount = (cat: Category | 'all') => {
     <div class="mt-8 flex flex-wrap gap-2 border-b border-line pb-4">
       <button
         @click="activeCategory = 'all'"
-        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-field px-3 py-1.5 text-[13px] font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green cursor-pointer"
         :class="activeCategory === 'all'
-          ? 'bg-green text-white shadow-sm'
+          ? 'bg-green text-cream shadow-sm'
           : 'bg-panel border border-line text-muted hover:text-body'"
       >
         <IconLayers :size="14" />
         All
         <span
-          class="rounded-full px-1.5 py-0.25 text-[10px] font-semibold"
-          :class="activeCategory === 'all' ? 'bg-white/20 text-white' : 'bg-sand text-ink2'"
+          class="rounded-cell px-1.5 py-0.25 text-[11px] font-semibold"
+          :class="activeCategory === 'all' ? 'bg-cream/20 text-cream' : 'bg-sand text-ink2'"
         >
           {{ getCategoryCount('all') }}
         </span>
@@ -240,9 +236,9 @@ const getCategoryCount = (cat: Category | 'all') => {
         v-for="(info, key) in CATEGORY_LABELS"
         :key="key"
         @click="activeCategory = key"
-        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-field px-3 py-1.5 text-[13px] font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green cursor-pointer"
         :class="activeCategory === key
-          ? 'bg-green text-white shadow-sm'
+          ? 'bg-green text-cream shadow-sm'
           : 'bg-panel border border-line text-muted hover:text-body'"
       >
         <IconMessageSquare v-if="key === 'social'" :size="14" />
@@ -255,8 +251,8 @@ const getCategoryCount = (cat: Category | 'all') => {
 
         {{ info.label }}
         <span
-          class="rounded-full px-1.5 py-0.25 text-[10px] font-semibold"
-          :class="activeCategory === key ? 'bg-white/20 text-white' : 'bg-sand text-ink2'"
+          class="rounded-cell px-1.5 py-0.25 text-[11px] font-semibold"
+          :class="activeCategory === key ? 'bg-cream/20 text-cream' : 'bg-sand text-ink2'"
         >
           {{ getCategoryCount(key) }}
         </span>
@@ -285,21 +281,21 @@ const getCategoryCount = (cat: Category | 'all') => {
             />
             <span
               v-else
-              class="inline-flex items-center gap-1 rounded bg-sand px-2 py-0.5 text-[10px] font-bold text-muted border border-line"
+              class="inline-flex items-center gap-1 rounded bg-sand px-2 py-0.5 text-[11px] font-bold text-body border border-line"
             >
-              <span class="size-1 bg-muted rounded-full" />
+              <span class="size-1 bg-neutral rounded-full" />
               Planned
             </span>
           </span>
         </div>
 
-        <p class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 font-mono text-[11px] text-muted">
+        <p class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 font-mono text-[12px] text-muted">
           <span v-for="s in p.sites" :key="s">{{ s }}</span>
         </p>
 
         <!-- Category badge inside card -->
         <div v-if="activeCategory === 'all'" class="mt-2.5">
-          <span class="inline-flex items-center gap-1 rounded bg-sand/60 border border-line/55 px-1.5 py-0.5 text-[9px] font-bold text-muted uppercase tracking-wider">
+          <span class="inline-flex items-center gap-1 rounded bg-sand/60 border border-line/55 px-1.5 py-0.5 text-[11px] font-bold text-body uppercase tracking-wider">
             <IconMessageSquare v-if="p.category === 'social'" :size="9" />
             <IconBrain v-else-if="p.category === 'ai'" :size="9" />
             <IconTv v-else-if="p.category === 'streaming'" :size="9" />
@@ -316,7 +312,7 @@ const getCategoryCount = (cat: Category | 'all') => {
           <span
             v-for="f in p.fields"
             :key="f"
-            class="rounded bg-sand px-2 py-0.5 text-[11px] font-semibold text-ink2 border border-line/30"
+            class="rounded bg-sand px-2 py-0.5 text-[12px] font-semibold text-ink2 border border-line/30"
           >{{ f }}</span>
         </div>
 
@@ -328,7 +324,7 @@ const getCategoryCount = (cat: Category | 'all') => {
             class="inline-flex items-center gap-1.5 rounded-field px-3 py-1 text-[12px] font-bold transition-colors cursor-pointer"
             :class="
               isPlatformAdded(p.name)
-                ? 'bg-green text-white hover:bg-forest'
+                ? 'bg-green text-cream hover:bg-green/90'
                 : 'bg-sand text-body border border-line hover:border-forest/40 hover:text-forest'
             "
             @click="togglePlatform(p.name)"
@@ -341,7 +337,7 @@ const getCategoryCount = (cat: Category | 'all') => {
       </div>
     </div>
 
-    <p class="mt-8 max-w-2xl text-[13px] leading-relaxed text-muted">
+    <p class="mt-8 max-w-[68ch] text-[13px] leading-relaxed text-muted">
       Enrichers read only account info the account holder can already see, and are best-effort —
       a field a platform doesn't expose is simply omitted. Implemented platforms use dedicated browser drivers to retrieve status, while Planned platforms currently fall back to generic page headers. See
       <span class="font-mono text-body">docs/PLATFORMS.md</span> for sources and per-platform notes.

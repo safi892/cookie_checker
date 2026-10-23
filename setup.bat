@@ -21,7 +21,7 @@ where node >nul 2>nul
 if %ERRORLEVEL% neq 0 (
     color 0C
     echo [ERROR] Node.js was not found in your system PATH!
-    echo [ERROR] Please install Node.js (v20+ LTS recommended) from:
+    echo [ERROR] Please install Node.js ^(v20+ LTS recommended^) from:
     echo         https://nodejs.org/
     echo.
     pause
@@ -70,7 +70,7 @@ if %ERRORLEVEL% neq 0 (
     echo.
     echo [ERROR] npm install encountered errors!
     echo [ERROR] If better-sqlite3 build failed, ensure Visual Studio C++ Build Tools
-    echo         are installed (Desktop development with C++).
+    echo         are installed ^(Desktop development with C++^).
     echo.
     pause
     exit /b %ERRORLEVEL%

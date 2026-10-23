@@ -118,13 +118,13 @@ watch(view, () => {
       </thead>
 
       <!-- Flat view: paginated rows -->
-      <tbody v-if="view === 'flat'">
+      <tbody v-if="view === 'flat'" class="rows-resolve">
         <ValidatorCookieRow v-for="record in pagedRecords" :key="record.id" :record="record" />
       </tbody>
 
       <!-- Grouped view: paginated domain groups with capped rows per domain -->
       <template v-else>
-        <tbody v-for="group in pagedGroups" :key="group.domain">
+        <tbody v-for="group in pagedGroups" class="rows-resolve" :key="group.domain">
           <tr class="border-t border-line-warm bg-sand/40">
             <th scope="colgroup" :colspan="COLUMNS.length" class="px-3 py-2">
               <button
@@ -152,16 +152,16 @@ watch(view, () => {
                   {{ group.cookies.length }} cookie{{ group.cookies.length === 1 ? '' : 's' }}
                 </span>
                 <span class="ml-auto flex items-center gap-1.5 text-[11px] font-bold">
-                  <span v-if="group.notExpired" class="rounded-full bg-ok-tile px-2 py-0.5 text-ok">
+                  <span v-if="group.notExpired" class="rounded-cell bg-ok-tile px-2 py-0.5 text-ok">
                     {{ group.notExpired }} valid
                   </span>
-                  <span v-if="group.expired" class="rounded-full bg-danger-tile px-2 py-0.5 text-danger">
+                  <span v-if="group.expired" class="rounded-cell bg-danger-tile px-2 py-0.5 text-danger">
                     {{ group.expired }} expired
                   </span>
-                  <span v-if="group.session" class="rounded-full bg-neutral-tile px-2 py-0.5 text-neutral">
+                  <span v-if="group.session" class="rounded-cell bg-neutral-tile px-2 py-0.5 text-neutral">
                     {{ group.session }} session
                   </span>
-                  <span v-if="group.unknown" class="rounded-full bg-unknown-tile px-2 py-0.5 text-unknown">
+                  <span v-if="group.unknown" class="rounded-cell bg-unknown-tile px-2 py-0.5 text-unknown">
                     {{ group.unknown }} unknown
                   </span>
                 </span>

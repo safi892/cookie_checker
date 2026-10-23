@@ -10,7 +10,13 @@
  */
 @layer base {
   html {
+    /* Native form controls, scrollbars, and autofill follow the active theme. */
+    color-scheme: light;
     background: var(--color-cream);
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -29,20 +35,53 @@
   }
 
   ::selection {
-    background: var(--color-yellow);
-    color: var(--color-forest);
+    background: var(--color-sign);
+    /* signage ink is fixed, and the amber field is light in both themes, so the
+       selection always reads. */
+    color: var(--color-sign-ink);
   }
 
-  /* Visible keyboard focus on every interactive control (see NUXT-4-BEST-PRACTICES.md).
-     `:focus-visible` keeps the ring off mouse clicks but always on for keyboard users. */
+  /* The caret belongs to the world too. */
+  :where(input, textarea) {
+    caret-color: var(--color-green);
+  }
+
+  /* Checkboxes / radios / progressbars pick up the accent instead of the UA blue. */
+  input[type="checkbox"],
+  input[type="radio"],
+  progress {
+    accent-color: var(--color-green);
+  }
+
+  /* Visible keyboard focus on every interactive control. `:focus-visible` keeps the
+     ring off mouse clicks but always on for keyboard users. */
   :where(a, button, input, select, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-green);
+    outline: 2px solid var(--color-sign);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-field);
   }
 
-  /* Themed scrollbar. `scrollbar-color` covers Firefox; the webkit pseudo-elements
-     cover Chromium/Safari. Applied globally so it reaches nested scroll containers. */
+  /*
+   * Press: a control settles onto the surface on the way down, like a key on a panel.
+   * `translate` rather than `transform` so any utility transform on the same control
+   * still applies, and every button in the app gets the same acknowledgment for free.
+   */
+  :where(button, [role="button"]):not(:disabled):active {
+    translate: 0 1px;
+  }
+
+  /*
+   * Fields acknowledge focus instead of snapping to it. Utilities that declare their
+   * own `transition-*` still win; this only fills in the controls that declared none.
+   */
+  :where(input, select, textarea) {
+    transition:
+      border-color 120ms var(--ease-out-soft),
+      background-color 120ms var(--ease-out-soft),
+      box-shadow 120ms var(--ease-out-soft);
+  }
+
+  /* Themed scrollbar: the rail's blue thumb against the page ground. */
   * {
     scrollbar-color: var(--color-line-warm) transparent;
     scrollbar-width: thin;
@@ -59,13 +98,262 @@
 
   *::-webkit-scrollbar-thumb {
     background-color: var(--color-line-warm);
-    border-radius: 9999px;
+    border-radius: 2px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
 
   *::-webkit-scrollbar-thumb:hover {
     background-color: var(--color-muted);
+  }
+}
+
+/*
+ * The world's vocabulary. Component classes live in `components` so any utility in
+ * a template can still override them; they exist so boards, labels and lamps are
+ * written once instead of re-derived in twenty templates.
+ */
+@layer components {
+  /* ---- Signage type ---- */
+
+  /* Page headings: condensed, uppercase, tight. The signage voice. */
+  .sign-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    line-height: 1;
+  }
+
+  /* Micro-labels above a group of cells: uppercase, tracked, quiet. Held at 11px,
+     the floor for content-bearing UI text. */
+  .sign-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  /* The signage bar. A rule, never a card's left border. */
+  .sign-rule {
+    height: 3px;
+    background: var(--color-sign);
+  }
+
+  /* Any number the user compares: board digits, tabular, tight. */
+  .sign-digits {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---- Board ---- */
+
+  /* A board row/surface: charcoal, hairline, no rounding past a card. */
+  .board {
+    background: var(--color-board);
+    border: 1px solid var(--color-board-line);
+    border-radius: var(--radius-card);
+  }
+
+  /*
+   * Split-flap cell. Charcoal field, warm-white glyph, the split line across the
+   * middle, and an inset highlight on the upper half — the two physical halves of a
+   * flap. Constant colour in both themes: a board looks the same at noon and at night.
+   */
+  .flap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2em;
+    padding: 0.08em 0.1em;
+    background: linear-gradient(#18212c 0 49.8%, var(--color-board-2) 50.2% 100%);
+    color: var(--color-board-ink);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    border-radius: var(--radius-cell);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 2px 4px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    perspective: 320px;
+  }
+
+  .flap::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .flap-glyph {
+    display: block;
+    transform-origin: 50% 0%;
+  }
+
+  .flap-glyph.is-flipping {
+    animation: cc-flap-flip 320ms var(--ease-flap);
+  }
+
+  /* ---- Lamps ---- */
+
+  /* A physical indicator lamp: a contact ring plus a soft drop, no glow. */
+  .lamp {
+    display: inline-block;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+    background: var(--color-neutral);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+    /* A lamp that changes state ignites rather than snapping across. */
+    transition: background-color 200ms var(--ease-out-soft);
+  }
+
+  .lamp-ok {
+    background: var(--color-ok);
+  }
+  .lamp-warn {
+    background: var(--color-warn);
+  }
+  .lamp-danger {
+    background: var(--color-danger);
+  }
+  .lamp-unknown {
+    background: var(--color-unknown);
+  }
+  .lamp-neutral {
+    background: var(--color-neutral);
+  }
+
+  /* Signage amber: the marker for "selected / current", never a status meaning. */
+  .lamp-sign {
+    background: var(--color-green);
+  }
+
+  /* ---- Controls ---- */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-field);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-out-soft), border-color 140ms var(--ease-out-soft);
+  }
+
+  .btn-primary {
+    background: var(--color-green);
+    border-color: color-mix(in srgb, var(--color-green) 78%, #000);
+    color: var(--color-cream);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-green) 88%, var(--color-forest));
+  }
+
+  .btn-quiet {
+    background: var(--color-panel);
+    border-color: var(--color-line);
+    color: var(--color-forest);
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    border-color: var(--color-muted);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Busy: an action in flight settles downward on the beat instead of bouncing. */
+  .cc-busy {
+    animation: cc-busy 1.15s var(--ease-flap) infinite;
+  }
+
+  /*
+   * A list of readings under load: the row under the pointer resolves and its
+   * neighbours recede, so one row can be read without losing the run's shape.
+   */
+  .rows-resolve > * {
+    transition: opacity 130ms var(--ease-out-soft);
+  }
+
+  .rows-resolve:hover > *:not(:hover) {
+    opacity: 0.5;
+  }
+
+  /* Field: one step sunken below the board it sits on. */
+  .field {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-field);
+    color: var(--color-forest);
+  }
+
+  .field::placeholder {
+    color: var(--color-muted);
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--color-green);
+  }
+
+  /* ---- Overlays ---- */
+
+  /*
+   * Arrival of a dialog: the scrim fades while the panel drops onto the page and
+   * settles, the same downward motion a flap and a busy control already use. Applied
+   * to the overlay and its panel separately, because the scrim must not move.
+   */
+  .overlay-in {
+    animation: cc-overlay-in 180ms var(--ease-out-soft) both;
+  }
+
+  .panel-in {
+    animation: cc-panel-in 260ms var(--ease-flap) both;
+  }
+}
+
+/* Split-flap flip. The glyph falls from the top edge and settles. */
+@keyframes cc-flap-flip {
+  0% {
+    transform: rotateX(-88deg);
+    opacity: 0.3;
+  }
+  55% {
+    transform: rotateX(7deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotateX(0);
+  }
+}
+
+/* Busy sweep: a light downward settle, no spring. */
+@keyframes cc-busy {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(1.5px);
+    opacity: 0.6;
   }
 }
 
@@ -79,9 +367,23 @@
   }
 }
 
+/* Overlay arrival: the scrim resolves, the panel drops into place. */
+@keyframes cc-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cc-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
 /*
- * Anyone who has asked their OS to reduce motion gets no shimmer and no smooth
- * scroll. Components that start JS timers check this preference in JS too.
+ * Anyone who has asked their OS to reduce motion gets no flap, no shimmer and no
+ * smooth scroll. Components that start JS timers check this preference in JS too.
  */
 @media (prefers-reduced-motion: reduce) {
   *,

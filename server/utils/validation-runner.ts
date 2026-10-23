@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
+import { freemem } from 'node:os'
 import type { BundleUpdate, PipelineStep, StepState } from '#shared/types/cookies'
 import type { SessionBundle } from '#shared/utils/bundle'
 import { STEP_LABELS } from '#shared/utils/pipeline'
+import { deriveDomainCap } from '#shared/utils/concurrency'
 import { getProfile, genericProfile, type SiteProfile } from '~~/server/utils/profiles'
 import { validateBundle, parseProxyUrl, type ValidationOutcome } from '~~/server/utils/validator'
 import { hasPlatformEnricher } from '~~/server/utils/enrichers'
@@ -9,7 +11,7 @@ import { getDb } from '~~/server/utils/db'
 import { toSqlDateTime } from '~~/server/utils/datetime'
 import { emitFrame, finishJob } from '~~/server/utils/job-store'
 import type { ValidationJob } from '~~/server/utils/job-store'
-import { DomainRateLimiter } from './rate-limiter'
+import { ConcurrencyGate, DomainRateLimiter, deriveBrowserBudget } from './rate-limiter'
 import { tryFastHttpValidation } from './fast-validator'
 
 /**
@@ -23,6 +25,15 @@ export interface ValidationJobOptions {
   maxPerDomain?: number
   minIntervalMs?: number
   domainJitterMs?: number
+}
+
+/** A bundle that passed pre-flight and still needs the hardened browser (tier 2). */
+interface BrowserTask {
+  bundle: SessionBundle
+  profile: SiteProfile
+  proxy: NonNullable<ReturnType<typeof parseProxyUrl>> | null
+  proxyIndex: number
+  startTime: number
 }
 
 /**
@@ -48,7 +59,7 @@ export async function runValidationJob(
     : (options.proxyUrl ? [options.proxyUrl] : [])
   const parsedProxyPool = rawPool.map((p) => parseProxyUrl(p)).filter(Boolean) as NonNullable<ReturnType<typeof parseProxyUrl>>[]
   const domainLimiter = new DomainRateLimiter({
-    maxPerDomain: options.maxPerDomain ?? Math.max(2, Math.min(15, Math.floor(limit / 2))),
+    maxPerDomain: options.maxPerDomain ?? deriveDomainCap(limit),
     minIntervalMs: options.minIntervalMs ?? 250,
     jitterMs: options.domainJitterMs ?? 200,
   })
@@ -131,12 +142,17 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
   'serpstat.com': ['token', 'auth_token', 'PHPSESSID', 'session'],
 }
 
-    async function processBundle(
+    /**
+     * Pre-flight + fast-HTTP tier for one bundle.
+     * Returns null when the bundle is already finished, or a prepared browser task when it
+     * still needs a hardened browser context (the caller owns the browser budget).
+     */
+    async function beginBundle(
       bundle: SessionBundle,
       assignedProxy?: NonNullable<ReturnType<typeof parseProxyUrl>> | null,
       assignedProxyIndex = 0,
-    ): Promise<void> {
-      if (job.cancelled) return
+    ): Promise<BrowserTask | null> {
+      if (job.cancelled) return null
       const startTime = Date.now()
 
       step(bundle, 'BASIC', 'active')
@@ -161,7 +177,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
           result: 'Platform not configured; skipped',
           durationMs: Date.now() - startTime,
         })
-        return
+        return null
       }
 
       // Fast-path: check if platform or recipe requires specific auth cookies and none exist
@@ -179,7 +195,7 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
             result: `No login token found (requires ${requiredKeys[0]})`,
             durationMs: Date.now() - startTime,
           })
-          return
+          return null
         }
       }
 
@@ -197,18 +213,19 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
           result: 'All cookies expired (pre-flight check)',
           durationMs: Date.now() - startTime,
         })
-        return
+        return null
       }
       step(bundle, 'EXPIRATION', 'done', bundle.hasLiveCookie ? 'Has live cookies' : 'Auth token present')
 
       status(bundle, { status: 'TESTING', result: 'Testing session…' })
 
-      let outcome: ValidationOutcome
+      const proxy = assignedProxy || proxyConfig
+
       try {
         // Tier 1: Intelligent Fast HTTP API validation (<100ms, zero browser overhead, no browser queue blocking)
-        const fast = await tryFastHttpValidation(bundle, assignedProxy || proxyConfig)
+        const fast = await tryFastHttpValidation(bundle, proxy)
         if (fast.handled && fast.outcome) {
-          outcome = fast.outcome
+          let outcome = fast.outcome
 
           // Auto-rotation retry: If rate limited on one proxy, rotate to another proxy from the pool immediately
           if (outcome.status === 'RATE_LIMITED' && parsedProxyPool.length > 1) {
@@ -230,47 +247,72 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
           if (outcome.status === 'VALID' && outcome.platform) {
             step(bundle, 'ENRICH', 'done', `${outcome.platform} · ${Object.keys(outcome.metadata || {}).length} fields (Fast API)`)
           }
-        } else {
-          // Tier 2: Hardened Puppeteer Stealth Browser fallback with browser concurrency guard
-          await domainLimiter.acquire(bundle.site)
-          try {
-            outcome = await validateBundle(
-              bundle,
-              profile,
-              (s, state, detail) => step(bundle, s, state, detail),
-              { proxy: assignedProxy || proxyConfig },
-            )
-            // If browser got rate limited and rotating proxy pool is active, retry once on next proxy
-            if (outcome.status === 'RATE_LIMITED' && parsedProxyPool.length > 1) {
-              const retryIndex = (assignedProxyIndex + 1) % parsedProxyPool.length
-              const retryProxy = parsedProxyPool[retryIndex]
-              try {
-                const retryOutcome = await validateBundle(
-                  bundle,
-                  profile,
-                  (s, state, detail) => step(bundle, s, state, detail),
-                  { proxy: retryProxy },
-                )
-                if (retryOutcome.status !== 'RATE_LIMITED') {
-                  outcome = retryOutcome
-                }
-              } catch {
-                // Keep original outcome
-              }
-            }
-          } finally {
-            domainLimiter.release(bundle.site)
-          }
+          await finalizeBundle(bundle, profile, outcome, startTime)
+          return null
+        }
+      } catch {
+        await finalizeBundle(bundle, profile, {
+          status: 'NETWORK_ERROR',
+          verdict: 'network_error',
+          result: 'Validation failed',
+          diagnostics: [{
+            stage: 'validation',
+            code: 'VALIDATION_UNHANDLED_ERROR',
+            message: 'The validation worker failed unexpectedly.',
+            recoverable: true,
+          }],
+        }, startTime)
+        return null
+      }
 
-          // If rate limit or bot challenge detected in browser, trigger adaptive domain cooldown
-          // ONLY when using a single IP/direct connection.
-          // In a rotating proxy pool, 429s are IP-specific; freezing the entire domain halts working proxies.
-          if (parsedProxyPool.length <= 1) {
-            if (outcome.status === 'RATE_LIMITED') {
-              domainLimiter.reportRateLimit(bundle.site, 10)
-            } else if (outcome.status === 'BLOCKED') {
-              domainLimiter.reportRateLimit(bundle.site, 6)
+      // Tier 2 needs a hardened browser context. Hand the prepared task back to the worker pool
+      // so it waits for a global browser slot instead of parking this worker.
+      return { bundle, profile, proxy, proxyIndex: assignedProxyIndex, startTime }
+    }
+
+    /** Tier 2: hardened Puppeteer stealth browser, guarded per domain. */
+    async function runInBrowser(task: BrowserTask): Promise<void> {
+      const { bundle, profile, proxy, proxyIndex, startTime } = task
+      let outcome: ValidationOutcome
+      try {
+        await domainLimiter.acquire(bundle.site)
+        try {
+          outcome = await validateBundle(
+            bundle,
+            profile,
+            (s, state, detail) => step(bundle, s, state, detail),
+            { proxy },
+          )
+          // If browser got rate limited and rotating proxy pool is active, retry once on next proxy
+          if (outcome.status === 'RATE_LIMITED' && parsedProxyPool.length > 1) {
+            const retryIndex = (proxyIndex + 1) % parsedProxyPool.length
+            const retryProxy = parsedProxyPool[retryIndex]
+            try {
+              const retryOutcome = await validateBundle(
+                bundle,
+                profile,
+                (s, state, detail) => step(bundle, s, state, detail),
+                { proxy: retryProxy },
+              )
+              if (retryOutcome.status !== 'RATE_LIMITED') {
+                outcome = retryOutcome
+              }
+            } catch {
+              // Keep original outcome
             }
+          }
+        } finally {
+          domainLimiter.release(bundle.site)
+        }
+
+        // If rate limit or bot challenge detected in browser, trigger adaptive domain cooldown
+        // ONLY when using a single IP/direct connection.
+        // In a rotating proxy pool, 429s are IP-specific; freezing the entire domain halts working proxies.
+        if (parsedProxyPool.length <= 1) {
+          if (outcome.status === 'RATE_LIMITED') {
+            domainLimiter.reportRateLimit(bundle.site, 10)
+          } else if (outcome.status === 'BLOCKED') {
+            domainLimiter.reportRateLimit(bundle.site, 6)
           }
         }
       } catch {
@@ -287,6 +329,16 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
         }
       }
 
+      await finalizeBundle(bundle, profile, outcome, startTime)
+    }
+
+    /** Persist a valid outcome (if any) and publish the terminal status frame. */
+    async function finalizeBundle(
+      bundle: SessionBundle,
+      profile: SiteProfile,
+      outcome: ValidationOutcome,
+      startTime: number,
+    ): Promise<void> {
       const durationMs = Date.now() - startTime
       let persisted = false
       if (outcome.status === 'VALID') {
@@ -329,11 +381,55 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
       for await (const bundle of bundles) yield bundle
     })()
     let itemIndex = 0
+    let sourceDone = false
+
+    // Heavy Chromium sessions this machine can hold without paging (see ConcurrencyGate).
+    const browserGate = new ConcurrencyGate(deriveBrowserBudget(limit, freemem()))
+    /** Tier-2 tasks prepared while the browser budget was full. */
+    const browserQueue: BrowserTask[] = []
+
+    console.log(
+      `[Validation] threads=${limit} · perDomain=${domainLimiter.maxPerDomain} · browserBudget=${browserGate.capacity} · freeRamMB=${Math.round(freemem() / 1024 / 1024)}`,
+    )
+
+    async function runWithBrowserSlot(task: BrowserTask) {
+      try {
+        await runInBrowser(task)
+      } finally {
+        browserGate.release()
+      }
+    }
+
     async function worker(workerIndex: number) {
       while (!job.cancelled) {
-        if (job.cancelled) break
+        // Queued browser work goes first, but only when a slot is free: while the source still
+        // has bundles, the remaining workers must stay free for fast-HTTP sessions instead of
+        // parking behind the browser tier.
+        if (browserQueue.length > 0) {
+          if (browserGate.tryAcquire()) {
+            await runWithBrowserSlot(browserQueue.shift()!)
+            continue
+          }
+          if (sourceDone) {
+            await browserGate.acquire()
+            const queued = browserQueue.shift()
+            if (!queued) {
+              // Another worker took the last queued task while we waited for this slot.
+              browserGate.release()
+              continue
+            }
+            await runWithBrowserSlot(queued)
+            continue
+          }
+        } else if (sourceDone) {
+          break
+        }
+
         const next = await source.next()
-        if (next.done) break
+        if (next.done) {
+          sourceDone = true
+          continue
+        }
         const bundle = next.value
         if (streaming) job.total++
 
@@ -345,7 +441,10 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
           : proxyConfig
         itemIndex++
 
-        await processBundle(bundle, assignedProxy, proxyIndex)
+        const task = await beginBundle(bundle, assignedProxy, proxyIndex)
+        if (!task) continue
+        if (browserGate.tryAcquire()) await runWithBrowserSlot(task)
+        else browserQueue.push(task)
       }
     }
 

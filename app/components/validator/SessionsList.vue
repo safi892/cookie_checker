@@ -67,7 +67,7 @@ function chips(m: Record<string, unknown> | null): [string, unknown][] {
     <div class="flex flex-wrap items-center gap-2">
       <IconShieldCheck :size="17" class="text-green" aria-hidden="true" />
       <h2 class="text-[15px] font-bold text-forest">Valid sessions &amp; account details</h2>
-      <span class="rounded-full bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-ok">{{ rows.length }}</span>
+      <span class="rounded-cell bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-ok">{{ rows.length }}</span>
       <span v-if="running" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-green">
         <IconLoaderCircle :size="12" class="animate-spin" aria-hidden="true" /> extracting live…
       </span>
@@ -90,14 +90,14 @@ function chips(m: Record<string, unknown> | null): [string, unknown][] {
             <th scope="col" class="px-3 py-2.5">Checked</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody class="rows-resolve">
           <template v-for="row in rows" :key="row.key">
             <tr class="border-t border-line align-top hover:bg-sand/30">
               <!-- Platform -->
               <td class="px-3 py-2.5">
                 <span
                   v-if="row.platform && row.platform !== 'generic'"
-                  class="rounded-full bg-forest px-2 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase"
+                  class="rounded-cell bg-forest px-2 py-0.5 text-[11px] font-bold tracking-wide text-cream uppercase"
                 >{{ row.platform }}</span>
                 <span v-else class="text-muted">generic</span>
               </td>
@@ -111,7 +111,7 @@ function chips(m: Record<string, unknown> | null): [string, unknown][] {
                   <span
                     v-for="[k, v] in chips(row.metadata)"
                     :key="k"
-                    class="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px]"
+                    class="inline-flex items-center gap-1 rounded-cell bg-sand px-2 py-0.5 text-[11px]"
                   >
                     <span class="text-muted">{{ label(k) }}</span>
                     <span class="font-semibold text-forest">{{ display(v) }}</span>
@@ -119,7 +119,7 @@ function chips(m: Record<string, unknown> | null): [string, unknown][] {
                   <button
                     v-if="metaEntries(row.metadata).length > chips(row.metadata).length || metaEntries(row.metadata).length"
                     type="button"
-                    class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-green transition-colors hover:bg-ok-tile"
+                    class="inline-flex items-center gap-1 rounded-cell px-1.5 py-0.5 text-[11px] font-semibold text-green transition-colors hover:bg-ok-tile"
                     :aria-expanded="expanded.has(row.key)"
                     @click="toggle(row.key)"
                   >

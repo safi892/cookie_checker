@@ -52,33 +52,36 @@ watch(validCount, () => {
 
 <template>
   <UiContainer class="py-8 sm:py-10">
+    <!-- The board: threads, how many are cleared, how many still board, the rate. -->
+    <div class="mb-6 xl:hidden">
+      <BoardBand />
+    </div>
+
     <header class="max-w-3xl">
-      <p class="text-[12px] font-extrabold tracking-[0.14em] text-green uppercase">
-        Browser Validation &amp; Database
-      </p>
-      <h1 class="mt-2 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.05] font-bold tracking-[-0.03em] text-forest">
-        Validation &amp; Session History
+      <h1 class="sign-title text-[clamp(32px,4.8vw,46px)] text-forest">
+        Validation &amp; session history
       </h1>
-      <p class="mt-3 text-[15px] leading-relaxed text-body">
-        Monitor the <span class="font-semibold text-forest">Current Validation</span> pipeline in real time,
-        or browse the <span class="font-semibold text-forest">Validation History</span> of all verified sessions
-        persisted to your local SQLite database.
+      <p class="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-body">
+        Watch the <span class="font-semibold text-forest">current validation</span> pipeline clear the
+        loaded sessions in real time, or read the
+        <span class="font-semibold text-forest">validation history</span> of every browser-verified
+        session in the local SQLite database.
       </p>
     </header>
 
     <!-- Navigation Tabs & View Toggle -->
-    <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-line pb-4">
+    <div class="mt-6 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="inline-flex rounded-field border border-line bg-panel p-1" role="tablist" aria-label="Validation Views">
         <!-- Current Validation Tab -->
         <button
           type="button"
           role="tab"
           :aria-selected="activeTab === 'current' && !showBoth"
-          class="relative inline-flex items-center gap-2 rounded-[12px] px-4 py-2 text-[13px] font-bold transition-all cursor-pointer"
+          class="relative inline-flex cursor-pointer items-center gap-2 rounded-cell px-4 py-2 text-[13px] font-bold transition-colors"
           :class="
             activeTab === 'current' && !showBoth
-              ? 'bg-forest text-cream shadow-sm'
-              : 'text-body hover:text-forest hover:bg-sand/50'
+              ? 'bg-green text-cream'
+              : 'text-body hover:bg-sand/60 hover:text-forest'
           "
           @click="setTab('current')"
         >
@@ -86,12 +89,12 @@ watch(validCount, () => {
           <span>Current Validation</span>
           <span
             v-if="running"
-            class="flex size-2 rounded-full bg-ok animate-ping"
+            class="lamp lamp-ok size-2 animate-pulse"
             title="Validation in progress"
           />
           <span
             v-else-if="testableCount > 0"
-            class="rounded-full bg-sand px-1.5 py-0.2 text-[10px] font-bold text-forest"
+            class="sign-digits rounded-cell bg-sand px-1.5 text-[11px] font-bold text-forest"
           >
             {{ testableCount }}
           </span>
@@ -102,11 +105,11 @@ watch(validCount, () => {
           type="button"
           role="tab"
           :aria-selected="activeTab === 'history' && !showBoth"
-          class="inline-flex items-center gap-2 rounded-[12px] px-4 py-2 text-[13px] font-bold transition-all cursor-pointer"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-cell px-4 py-2 text-[13px] font-bold transition-colors"
           :class="
             activeTab === 'history' && !showBoth
-              ? 'bg-forest text-cream shadow-sm'
-              : 'text-body hover:text-forest hover:bg-sand/50'
+              ? 'bg-green text-cream'
+              : 'text-body hover:bg-sand/60 hover:text-forest'
           "
           @click="setTab('history')"
         >
@@ -114,7 +117,7 @@ watch(validCount, () => {
           <span>Validation History</span>
           <span
             v-if="historyRef?.total"
-            class="rounded-full bg-sand px-1.5 py-0.2 text-[10px] font-bold text-forest"
+            class="sign-digits rounded-cell bg-sand px-1.5 text-[11px] font-bold text-forest"
           >
             {{ historyRef.total }}
           </span>
@@ -147,7 +150,7 @@ watch(validCount, () => {
           <h2 id="current-validation-heading" class="text-[16px] font-bold text-forest">
             Current Validation Pipeline
           </h2>
-          <span v-if="running" class="rounded-full bg-ok-tile px-2 py-0.5 text-[10px] font-bold text-ok">
+          <span v-if="running" class="rounded-cell bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-ok">
             In Progress
           </span>
         </div>

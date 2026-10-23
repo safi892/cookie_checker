@@ -7,6 +7,7 @@ import type {
   ValidationRunResponse,
 } from '#shared/types/cookies'
 import type { RawCookieInput } from '#shared/utils/bundle'
+import { deriveDomainCap } from '#shared/utils/concurrency'
 import { resolveApiUrl, apiFetch } from '~/utils/api'
 
 /** A terminal status is anything past the in-flight QUEUED/TESTING states. */
@@ -31,9 +32,11 @@ export function useCookieValidation() {
   const activeId = useState<string | null>('cc:activeId', () => null)
   const running = useState<boolean>('cc:running', () => false)
   const jobId = useState<string | null>('cc:jobId', () => null)
-  const concurrency = useState<number>('cc:concurrency', () => 20)
+  const concurrency = useState<number>('cc:concurrency', () => 30)
   const proxyUrl = useState<string>('cc:proxyUrl', () => '')
-  const maxPerDomain = useState<number>('cc:maxPerDomain', () => 2)
+  // Derived, not stored: the browser ceiling per domain follows the thread setting, so a
+  // higher thread count finally raises per-domain parallelism instead of being clamped at 2.
+  const maxPerDomain = computed(() => deriveDomainCap(concurrency.value))
   const error = useState<string>('cc:validationError', () => '')
   const diagnostics = useState<ValidationDiagnostic[]>('cc:validationDiagnostics', () => [])
   const bundlePreviews = useState<BundlePreview[]>('cc:bundlePreviews', () => [])

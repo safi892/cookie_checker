@@ -14,7 +14,7 @@ function toggle(status: StatusFilter) {
 
 <template>
   <section aria-label="Summary">
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+    <div class="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-board-line bg-board-line sm:grid-cols-3 lg:grid-cols-7">
       <ValidatorStatCard label="Files" :value="summary.files" tone="neutral" />
       <ValidatorStatCard label="Cookies" :value="summary.cookies" tone="neutral" />
       <ValidatorStatCard label="Domains" :value="summary.domains" tone="neutral" />

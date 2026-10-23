@@ -73,12 +73,15 @@ echo ===========================================================================
 echo [*] Starting Native Desktop Application (Tauri v2 + Rust)...
 echo ===============================================================================
 echo.
+:: NOTE: parentheses inside an IF (...) block must be escaped as ^( and ^), otherwise
+:: cmd.exe ends the block at the first ) and reports "and/which was unexpected at
+:: this time." instead of running the branch.
 where cargo >nul 2>nul
 if %ERRORLEVEL% neq 0 (
     color 0C
     echo [ERROR] Rust / Cargo is required to build and run the native desktop shell!
     echo         Install Rust from: https://rustup.rs/
-    echo         Alternatively, use Option 1 (Web Mode) which requires only Node.js.
+    echo         Alternatively, use Option 1 ^(Web Mode^) which requires only Node.js.
     echo.
     pause
     exit /b 1

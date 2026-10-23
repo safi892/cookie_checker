@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * Product mark: professional cyber-security shield cookie emblem + wordmark.
+ * Product mark on the rail: the lock emblem and a signage wordmark. The rail is dark
+ * in both themes, so the lockup is inked in rail tokens rather than theme tokens.
  */
 withDefaults(defineProps<{ size?: number; iconOnly?: boolean }>(), {
-  size: 36,
+  size: 34,
   iconOnly: false,
 })
 </script>
@@ -13,17 +14,13 @@ withDefaults(defineProps<{ size?: number; iconOnly?: boolean }>(), {
     <img
       src="/logo.png"
       alt="CookieCheck Logo"
-      class="shrink-0 rounded-[10px] shadow-xs object-cover ring-1 ring-forest/15 dark:ring-green/25"
-      :style="{ width: `${size}px`, height: `${size}px` }"
+      class="shrink-0 object-cover ring-1 ring-rail-quiet/30"
+      :style="{ width: `${size}px`, height: `${size}px`, borderRadius: 'var(--radius-field)' }"
       draggable="false"
     >
     <span v-if="!iconOnly" class="leading-none">
-      <span class="block font-display text-[19px] font-extrabold tracking-[-0.03em] text-forest">
-        CookieCheck
-      </span>
-      <span class="mt-0.5 block text-[10px] font-bold tracking-[0.14em] text-muted uppercase">
-        Session Validator
-      </span>
+      <span class="sign-title block text-[19px] tracking-[0.01em] text-rail-ink">CookieCheck</span>
+      <span class="sign-label mt-1 block text-rail-quiet">Session validator</span>
     </span>
   </span>
 </template>

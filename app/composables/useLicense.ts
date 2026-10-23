@@ -19,6 +19,7 @@ const isActivating = ref(false)
 const hwid = ref('')
 const licenseData = ref<LicenseSessionData | null>(null)
 const errorMessage = ref('')
+const needsRebind = ref(false)
 const isTauriEnv = ref(false)
 const showLicenseModal = ref(false)
 
@@ -122,6 +123,7 @@ export function useLicense() {
   async function initLicense() {
     isChecking.value = true
     errorMessage.value = ''
+    needsRebind.value = false
 
     try {
       await resolveHwid()
@@ -181,11 +183,20 @@ export function useLicense() {
         return
       }
 
-      // Check device binding
-      if (parsed.hwid && hwid.value && parsed.hwid.toUpperCase() !== hwid.value.toUpperCase()) {
-        isLicensed.value = false
-        errorMessage.value = 'License is bound to another hardware profile.'
-        return
+      // Device binding.
+      // Sessions activated while `get_device_hwid` was still ACL-denied are bound to a random
+      // per-install "DEV-" id, and their token is cryptographically signed for that id: it can
+      // never be re-bound to this machine's hardware without a new activation. Keep such a
+      // session running (verifyLicense still checks it against its own binding) instead of
+      // locking the user out of a paid licence; surface it so they can re-activate.
+      const boundHwid = parsed.hwid?.toUpperCase()
+      if (boundHwid && hwid.value && boundHwid !== hwid.value.toUpperCase()) {
+        if (!boundHwid.startsWith('DEV-')) {
+          isLicensed.value = false
+          errorMessage.value = 'License is bound to another hardware profile.'
+          return
+        }
+        needsRebind.value = true
       }
 
       licenseData.value = parsed
@@ -276,6 +287,7 @@ export function useLicense() {
 
         licenseData.value = session
         isLicensed.value = true
+        needsRebind.value = false
         return { success: true, message: res.message || 'License activated successfully!' }
       }
 
@@ -298,7 +310,10 @@ export function useLicense() {
     if (!serverBase) return true // In local mode, bypass remote verify
 
     try {
-      const activeHwid = await resolveHwid()
+      // Verify the session against the hardware id its token was issued for, not whatever this
+      // machine reports now: a re-resolved id would make the licence server reject a session it
+      // previously accepted and purge it.
+      const activeHwid = licenseData.value.hwid || (await resolveHwid())
       const res = await $fetch<{ valid: boolean; clientName?: string; expiresAt?: string | null }>(
         `${serverBase}/api/license/verify`,
         {
@@ -363,6 +378,7 @@ export function useLicense() {
     displayToken,
     isExpired,
     isTauriEnv,
+    needsRebind,
     getLicenseServerUrl,
     initLicense,
     activateLicense,

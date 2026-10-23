@@ -524,7 +524,10 @@ impl Default for ServerDiagnostics {
 }
 
 fn log_server_event(diag: &ServerDiagnostics, app_data_dir: &std::path::Path, msg: &str) {
-    println!("[Server] {}", msg);
+    // A GUI-subsystem process may have no stdout handle, and println! panics on a failed write,
+    // which would kill this startup thread without a window ever appearing.
+    use std::io::Write;
+    let _ = writeln!(std::io::stdout(), "[Server] {}", msg);
     let log_file = app_data_dir.join("app.log");
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -532,7 +535,6 @@ fn log_server_event(diag: &ServerDiagnostics, app_data_dir: &std::path::Path, ms
         .unwrap_or(0);
     let line = format!("[{}] {}\n", now, msg);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(log_file) {
-        use std::io::Write;
         let _ = f.write_all(line.as_bytes());
     }
     if let Ok(mut lock) = diag.0.write() {
@@ -546,7 +548,13 @@ fn log_server_event(diag: &ServerDiagnostics, app_data_dir: &std::path::Path, ms
 pub struct AppServerState(pub std::sync::Mutex<Option<std::process::Child>>);
 
 fn is_server_alive(port: u16) -> bool {
-    std::net::TcpStream::connect(("127.0.0.1", port)).is_ok()
+    // On Windows a refused connect can block for seconds, and this runs inside startup loops, so an
+    // unbounded probe turns the 30s timeouts below into minutes.
+    std::net::TcpStream::connect_timeout(
+        &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
+        std::time::Duration::from_millis(250),
+    )
+    .is_ok()
 }
 
 fn find_file_recursive(roots: &[std::path::PathBuf], target_filename: &str, max_depth: usize) -> Option<std::path::PathBuf> {
@@ -586,11 +594,12 @@ fn find_node_executable(app_handle: &tauri::AppHandle) -> Option<std::path::Path
     let is_windows = cfg!(target_os = "windows");
     let node_name = if is_windows { "node.exe" } else { "node" };
 
-    // 1. Direct check in candidate roots
+    // 1. Direct check in candidate roots (and the bundled `node/` subfolder)
     for root in &candidate_roots {
-        let p = root.join(node_name);
-        if p.is_file() {
-            return Some(p);
+        for p in [root.join(node_name), root.join("node").join(node_name)] {
+            if p.is_file() {
+                return Some(p);
+            }
         }
     }
 
@@ -810,17 +819,28 @@ pub fn run() {
                     lock.app_data_dir = app_data_dir.to_string_lossy().to_string();
                 }
 
+                // In `tauri dev` the Nuxt dev server owns port 3000 and serves the live UI.
+                // Racing it here spawns a second backend and can load a stale bundle into the window.
+                // Bounded to ~5s: the Tauri CLI has already waited for devUrl before we get here.
+                if tauri::is_dev() {
+                    for _ in 0..20 {
+                        if is_server_alive(3000) {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(250));
+                    }
+                }
+
                 if is_server_alive(3000) {
                     log_server_event(&diag_state, &app_data_dir, "Backend server is already running on port 3000.");
                     if let Ok(mut lock) = diag_state.0.write() {
                         lock.is_running = true;
                         lock.is_alive = true;
                     }
-                    // Navigate the main window since the server is already available
-                    if let Some(window) = handle.get_webview_window("main") {
-                        let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
-                        let _ = window.navigate(target);
-                    }
+                    // The window already shows the bundled UI. It reaches the API over
+                    // http://127.0.0.1:3000 (see app/utils/api.ts), so do not navigate:
+                    // a spawned server can die or answer late, and navigating to its port
+                    // replaces the whole app with WebView2's "can't reach this page".
                     return;
                 }
 
@@ -970,30 +990,14 @@ pub fn run() {
                                 if let Ok(mut lock) = diag_state.0.write() {
                                     lock.is_alive = true;
                                 }
-
-                                // Navigate the main window to the backend now that it's confirmed healthy
-                                if let Some(window) = handle.get_webview_window("main") {
-                                    let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
-                                    if let Err(nav_err) = window.navigate(target) {
-                                        log_server_event(&diag_state, &app_data_dir, &format!("Failed to navigate window: {}", nav_err));
-                                    } else {
-                                        log_server_event(&diag_state, &app_data_dir, "Window navigated to http://localhost:3000.");
-                                    }
-                                } else {
-                                    log_server_event(&diag_state, &app_data_dir, "Main window not found for navigation.");
-                                }
                                 break;
                             }
                         }
 
-                        // Timeout reached without server becoming healthy — navigate anyway so
-                        // the window shows the browser error page instead of staying blank.
+                        // Timeout reached without the server answering. Keep the bundled UI
+                        // visible; it shows the engine error when the user starts a scan.
                         if !is_server_alive(3000) {
-                            log_server_event(&diag_state, &app_data_dir, "Backend server did not become healthy within 30s; navigating to show error page.");
-                            if let Some(window) = handle.get_webview_window("main") {
-                                let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
-                                let _ = window.navigate(target);
-                            }
+                            log_server_event(&diag_state, &app_data_dir, "Backend server did not become healthy within 30s. Keeping bundled UI.");
                         }
                     }
                     Err(e) => {
@@ -1002,11 +1006,8 @@ pub fn run() {
                         if let Ok(mut lock) = diag_state.0.write() {
                             lock.error_message = Some(err);
                         }
-                        // Navigate anyway so the window shows the error page
-                        if let Some(window) = handle.get_webview_window("main") {
-                            let target = tauri::Url::parse("http://127.0.0.1:3000").unwrap();
-                            let _ = window.navigate(target);
-                        }
+                        // Stay on the bundled UI; navigating to the dead port would hide
+                        // the real error behind WebView2's connection-refused page.
                     }
                 }
             });

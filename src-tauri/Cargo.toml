@@ -1,6 +1,6 @@
 [package]
 name = "cookie-extractor"
-version = "0.1.7"
+version = "1.0.0"
 description = "Cookie Session Validator Desktop"
 authors = ["You"]
 edition = "2021"
@@ -38,5 +38,6 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
-strip = true
+strip = "symbols"
+debug = false
 

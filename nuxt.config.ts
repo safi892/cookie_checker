@@ -6,6 +6,12 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // The desktop launcher probes 127.0.0.1:3000, but "localhost" resolves to ::1 on
+  // Windows, so the dev server must bind IPv4 or the launcher starts a second backend.
+  devServer: {
+    host: '127.0.0.1',
+  },
+
   modules: [
     '@nuxt/fonts',
     '@vueuse/nuxt',
@@ -28,12 +34,15 @@ export default defineNuxtConfig({
    */
 
   fonts: {
-    // Declared explicitly rather than left to CSS scanning so the two families are
+    // Declared explicitly rather than left to CSS scanning so the three families are
     // always resolved and self-hosted, with no request to fonts.googleapis.com.
+    // The world is a departures hall: a signage grotesque for the whole UI, its
+    // condensed cut for headings, and a board-digit mono for every number that the
+    // user compares.
     families: [
-      { name: 'Bricolage Grotesque', provider: 'google', weights: [400, 500, 600, 700, 800] },
-      { name: 'Plus Jakarta Sans', provider: 'google', weights: [400, 500, 600, 700] },
-      { name: 'JetBrains Mono', provider: 'google', weights: [400, 500, 600] },
+      { name: 'Archivo', provider: 'google', weights: [400, 500, 600, 700, 800] },
+      { name: 'Archivo Narrow', provider: 'google', weights: [500, 600, 700] },
+      { name: 'Spline Sans Mono', provider: 'google', weights: [400, 500, 600, 700] },
     ],
   },
 
@@ -45,7 +54,9 @@ export default defineNuxtConfig({
     public: {
       // Absolute origin of the deployed site, used for canonical/OG tags.
       // Override per environment with NUXT_PUBLIC_SITE_URL — see .env.example.
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+      // Desktop releases have no public site origin. Keeping the fallback empty stops a
+      // localhost URL from being baked into the packaged frontend.
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || '',
       licenseServerUrl: process.env.NUXT_PUBLIC_LICENSE_SERVER_URL || 'https://key-dashboard-rouge.vercel.app',
     },
   },

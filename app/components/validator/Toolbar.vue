@@ -61,7 +61,7 @@ const VIEWS: { value: ViewMode; label: string }[] = [
       <div v-if="availablePlatforms.length > 0" class="flex items-center gap-1.5 text-[12px]">
         <select
           v-model="selectedPlatform"
-          class="rounded-full border border-line bg-panel px-3 py-1.5 text-[12px] font-bold text-forest focus:outline-none focus:border-green cursor-pointer shadow-xs hover:border-forest/40"
+          class="rounded-field border border-line bg-panel px-3 py-1.5 text-[12px] font-bold text-forest focus:outline-none focus:border-green cursor-pointer shadow-xs hover:border-forest/40"
           aria-label="Filter by platform"
         >
           <option value="ALL">All platforms</option>
@@ -77,7 +77,7 @@ const VIEWS: { value: ViewMode; label: string }[] = [
           v-for="s in STATUS"
           :key="s.value"
           type="button"
-          class="rounded-full border px-3 py-1.5 text-[12px] font-bold transition-colors cursor-pointer"
+          class="rounded-field border px-3 py-1.5 text-[12px] font-bold transition-colors cursor-pointer"
           :class="
             statusFilter === s.value
               ? 'border-forest bg-forest text-cream'
@@ -93,7 +93,7 @@ const VIEWS: { value: ViewMode; label: string }[] = [
       <!-- Platform Target Filter Toggle -->
       <button
         type="button"
-        class="rounded-full border px-3 py-1.5 text-[12px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+        class="rounded-field border px-3 py-1.5 text-[12px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
         :class="
           filterEnabled
             ? 'border-green bg-ok-tile text-ok hover:bg-ok-tile/80'

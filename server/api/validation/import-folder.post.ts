@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ValidationRunResponse } from '#shared/types/cookies'
 import { assertReadableFolder, streamFolderBundles, DEFAULT_PLATFORM_DOMAINS } from '~~/server/utils/folder-import'
 import { RECIPE_CATALOG } from '~~/server/data/recipe-catalog'
+import { deriveDomainCap } from '#shared/utils/concurrency'
 
 function resolveDomainsForPlatforms(platforms: string[]): string[] {
   const domains = new Set<string>()
@@ -57,7 +58,7 @@ export default defineEventHandler(async (event): Promise<ValidationRunResponse> 
   const proxyPool = Array.isArray(body?.proxyPool) ? body.proxyPool : undefined
   const maxPerDomain = typeof body?.maxPerDomain === 'number'
     ? Math.max(1, Math.min(25, body.maxPerDomain))
-    : Math.max(2, Math.min(15, Math.floor(concurrency / 2)))
+    : deriveDomainCap(concurrency)
   const job = createJob(randomUUID(), 0)
 
   const resolvedTargetDomains = Array.from(new Set([

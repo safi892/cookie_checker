@@ -1,59 +1,101 @@
 @import "tailwindcss";
 
 /*
- * Nuxt 4 keeps application code under `app/`. Point Tailwind v4's class scanner at
- * it explicitly so utility generation does not rely on auto-detection heuristics
- * (which key off the git root — this project is not a git repo).
- */
-@source "../../**/*.{vue,js,ts}";
-
-/*
- * Cookie Session Validator — design tokens. Every value below is the single source
- * of truth; components reference tokens (`bg-cream`, `text-forest`, `rounded-card`)
- * and never raw hex.
+ * Cookie Session Validator — design tokens, two themes.
+ *
+ * THE WORLD: a departures hall. Every cookie set is a departure with a time, a
+ * status lamp, and a platform destination. The board is the product's own object.
+ *
+ * Every value below is the single source of truth; components reference tokens
+ * (`bg-cream`, `text-forest`, `rounded-card`) and never raw hex.
+ *
+ * Role map — the names are stable, the roles matter:
+ *   rail       the committed aviation-blue field the whole shell sits in (constant
+ *              in both themes: it is the identity, not a surface that flips)
+ *   board      split-flap cells: charcoal field, warm-white glyphs (constant too —
+ *              a board looks the same at noon and at night)
+ *   cream      page ground                forest   primary ink
+ *   panel      board rows, cards          ink2     secondary ink
+ *   sand       tinted panels, hover       body     body copy
+ *   sand-deep  recessed surfaces          muted    meta / labels
+ *   surface    form fields (one step sunken below panel)
+ *   scrim      modal / drawer backdrops   sign     signage amber (brand + action)
+ *
+ * Palette rationale:
+ *   - The ground is a cool slate-blue, never pure black and never warm cream: a
+ *     night hall lit by the board, not a dark-mode default and not a paper page.
+ *   - The rail keeps one saturated aviation blue at full height in both themes, so
+ *     the app is recognizable with all content removed. Premium/licence wears the
+ *     same blue family rather than a second accent.
+ *   - The one accent is signage amber: brand marks, active state, primary action,
+ *     links. It is deliberately not the same as the status lamps, which are the
+ *     aviation set — green clear, amber caution, vermilion cancelled, grey unlit.
+ *   - Status is never signalled by colour alone; every lamp ships with an icon or
+ *     a label (accessibility, unchanged from the incumbent).
  */
 @theme {
+  /* Rail — constant identity field */
+  --color-rail: #0d2242;
+  --color-rail-2: #123156;       /* rail cells, lighter blocks inside the rail */
+  --color-rail-ink: #dce7f7;
+  --color-rail-quiet: #93a9c9;
+  --color-rail-line: #1e3c68;
+
+  /* Board — split-flap cells, constant in both themes */
+  --color-board: #0a0f16;
+  --color-board-2: #05080d;      /* the flap split + recessed wells */
+  --color-board-ink: #f4f6f2;
+  --color-board-line: #1b2530;
+
+  /* Signage amber — the one accent, constant */
+  --color-sign: #f5b942;
+  --color-sign-ink: #201400;     /* ink on a signage-amber field */
+
   /* Surfaces */
-  --color-cream: #fbf9f4;        /* page background */
-  --color-sand: #f3eee2;         /* tinted panels */
-  --color-sand-deep: #f7f2e7;    /* upload tile */
-  --color-panel: #ffffff;        /* cards / table surface */
+  --color-cream: #eceff4;        /* page ground */
+  --color-sand: #e0e6ee;         /* tinted panels */
+  --color-sand-deep: #e6ebf1;    /* recessed: code blocks, switch tracks */
+  --color-panel: #ffffff;        /* board rows / cards */
+  --color-surface: #f4f6fa;      /* form fields (sunken below panel) */
+  --color-scrim: #0b1626;        /* modal / drawer backdrop */
 
   /* Hairlines */
-  --color-line: #ede6d8;
-  --color-line-warm: #e4dccb;
+  --color-line: #d8dfe9;
+  --color-line-warm: #c2ccda;    /* stronger hairline + scrollbar thumb */
 
   /* Ink */
-  --color-forest: #16241e;       /* primary ink + dark panels */
-  --color-ink2: #2c3a33;
-  --color-body: #55635b;         /* body copy */
-  --color-muted: #8a9389;        /* meta / labels */
+  --color-forest: #0c1a2c;       /* primary ink + inverted pills */
+  --color-ink2: #21334a;
+  --color-body: #4c5f78;         /* body copy */
+  --color-muted: #64748b;        /* meta / labels (≥4.5:1 on the page and on panels) */
 
   /* Accents */
-  --color-green: #0e7c66;        /* links, eyebrow accents */
-  --color-coral: #ff6b3d;        /* primary CTA */
-  --color-yellow: #ffd84d;       /* highlight */
+  --color-green: #8a5a0b;        /* links, primary action (signage amber, inked) */
+  --color-coral: #b0311a;        /* link hover / attention */
+  --color-yellow: #f6c445;       /* text selection */
+  --color-gold: #16406f;         /* licence / premium — the rail's own blue */
 
   /*
-   * Semantic status colours. Each is a { ink, tile } pair — dark ink on a light
+   * Semantic status colours. Each is an { ink, tile } pair — inked text on a light
    * tint — chosen so the badge text clears WCAG AA on its own tile. Status is never
    * signalled by colour alone; every badge pairs one of these with an icon + label.
    */
   --color-ok: #0b5f4f;           /* SESSION VALID (server) */
-  --color-ok-tile: #e3f1ea;
+  --color-ok-tile: #e0efe8;
   --color-warn: #7a5510;         /* NOT EXPIRED (local only) */
-  --color-warn-tile: #fdefd2;
+  --color-warn-tile: #fbeecd;
   --color-danger: #9c3013;       /* EXPIRED */
-  --color-danger-tile: #ffe1d6;
+  --color-danger-tile: #ffe3da;
   --color-unknown: #8a5a12;      /* UNKNOWN expiration */
-  --color-unknown-tile: #f7e7cd;
-  --color-neutral: #5b6660;      /* SESSION cookie / NOT TESTED */
-  --color-neutral-tile: #ece6d9;
+  --color-unknown-tile: #f7e9cf;
+  --color-neutral: #55657d;      /* SESSION cookie / NOT TESTED */
+  --color-neutral-tile: #e8ecf2;
 
-  /* Radii */
-  --radius-field: 14px;
-  --radius-card: 20px;
-  --radius-panel: 26px;
+  /* Radii — signage is rectangular; nothing rounds past 10px */
+  --radius-field: 4px;           /* inputs, buttons */
+  --radius-cell: 3px;            /* board / flap cells */
+  --radius-card: 8px;            /* board rows, cards */
+  --radius-panel: 10px;          /* the largest surface */
 
   /*
    * Layout. `max-w-page` is the content column every section sits in — change this
@@ -61,11 +103,72 @@
    */
   --container-page: 1240px;
 
-  /* Type */
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  /* Type — signage grotesque, condensed display, board digits */
+  --font-display: "Archivo Narrow", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
 
   /* Motion */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-flap: cubic-bezier(0.16, 0.9, 0.24, 1);
 }
+
+/*
+ * Dark theme. Deliberately unlayered: `@theme` emits its variables inside
+ * `@layer theme`, and unlayered declarations beat every layer, so these simply win
+ * on `<html class="dark">` — no `!important`, no second copy of every utility.
+ * The rail, board and signage tokens are absent here on purpose: they are constant.
+ */
+.dark {
+  /* Surfaces */
+  --color-cream: #0b1523;
+  --color-sand: #12233b;
+  --color-sand-deep: #07101c;
+  --color-panel: #101b2c;
+  --color-surface: #0b1523;
+  --color-scrim: #030812;
+
+  /* Hairlines */
+  --color-line: #223550;
+  --color-line-warm: #33486a;
+
+  /* Ink */
+  --color-forest: #e7eef8;
+  --color-ink2: #c2cfe2;
+  --color-body: #9dadc4;
+  --color-muted: #7b8ea6;
+
+  /* Accents */
+  --color-green: #f5b942;
+  --color-coral: #ff8f76;
+  --color-yellow: #f2b23c;
+  --color-gold: #8fb6ff;
+
+  /* Status */
+  --color-ok: #5adaa4;
+  --color-ok-tile: #0f2e28;
+  --color-warn: #f0c14b;
+  --color-warn-tile: #33280d;
+  --color-danger: #ff7b6a;
+  --color-danger-tile: #3a1917;
+  --color-unknown: #e0a45c;
+  --color-unknown-tile: #33220f;
+  --color-neutral: #9dadc4;
+  --color-neutral-tile: #17253a;
+}
+
+/*
+ * Nuxt 4 keeps application code under `app/`. Point Tailwind v4's class scanner at
+ * it explicitly so utility generation does not depend on auto-detection heuristics
+ * (which key off the git root and would silently drop classes if this checkout were
+ * vendored, exported, or nested inside a larger repo).
+ */
+@source "../../**/*.{vue,js,ts}";
+
+/*
+ * Re-bind `dark:` from the OS media query to a `.dark` class, so the theme follows
+ * the in-app toggle rather than the visitor's system setting. The class lives on
+ * <html>: app.vue renders it by default (dark is the default theme) and applies the
+ * saved choice before first paint.
+ */
+@custom-variant dark (&:where(.dark, .dark *));

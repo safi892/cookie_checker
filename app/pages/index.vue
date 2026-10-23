@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Cookie Session Validator — local-only desktop dashboard.
+ * Upload — the hall's intake desk.
  *
- * Imports Netscape cookies.txt files, parses cookies locally, and determines
- * cookie metadata status (Valid / Not expired, Expired, Session, Unknown).
- * All parsing and analysis runs 100% locally and never makes network requests.
+ * Imports Netscape cookies.txt files, parses cookies locally, and determines cookie
+ * metadata status (Valid / Not expired, Expired, Session, Unknown). All parsing and
+ * analysis runs 100% locally and never makes network requests.
  */
 const { hasData, records } = useCookieAnalysis()
 
@@ -20,19 +20,21 @@ useSeoMeta({
 
 <template>
   <UiContainer class="py-8 sm:py-10">
-    <!-- Title -->
-    <header class="max-w-2xl">
-      <p class="text-[12px] font-extrabold tracking-[0.14em] text-green uppercase">
-        Local-only cookie validation
-      </p>
-      <h1 class="mt-2 font-display text-[clamp(30px,5vw,46px)] leading-[1.02] font-bold tracking-[-0.04em] text-forest text-balance">
-        Cookie Session Validator
+    <!-- The board: the current batch, read first on every screen. -->
+    <div class="mb-6 xl:hidden">
+      <BoardBand />
+    </div>
+
+    <header class="max-w-3xl">
+      <h1 class="sign-title text-[clamp(34px,5.2vw,54px)] text-forest">
+        Cookie session validator
       </h1>
-      <p class="mt-3 text-[15px] leading-relaxed text-body">
-        Import your Netscape <span class="font-mono text-[13px]">cookies.txt</span> files to validate
-        cookie metadata status — <span class="font-semibold text-ok">Valid</span>,
+      <p class="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-body">
+        Drop your Netscape <span class="sign-digits text-forest">cookies.txt</span> exports and every
+        session is cleared for import: <span class="font-semibold text-ok">Valid</span>,
         <span class="font-semibold text-danger">Expired</span>, or
-        <span class="font-semibold text-forest">Session</span>. Runs entirely on your machine with zero network traffic.
+        <span class="font-semibold text-forest">Session</span>. Parsed on this machine, with no
+        network traffic.
       </p>
     </header>
 

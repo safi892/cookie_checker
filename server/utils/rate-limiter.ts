@@ -5,6 +5,10 @@
  * 1. Enforces a maximum concurrent browser sessions per unique domain (default: 2).
  * 2. Injects randomized jitter / pacing between consecutive requests to the same domain.
  * 3. Automatically triggers adaptive exponential backoff cooldown when a domain returns HTTP 429 or Bot Challenge.
+ *
+ * Also hosts the global browser-session budget (`ConcurrencyGate` + `deriveBrowserBudget`):
+ * per-domain limits say nothing about how many heavy Chromium contexts this machine can hold,
+ * and exceeding physical RAM only causes paging, where every session takes many times longer.
  */
 
 export interface RateLimiterOptions {
@@ -124,4 +128,55 @@ export class DomainRateLimiter {
   private normalizeDomain(domain: string): string {
     return (domain || 'unknown').toLowerCase().trim().replace(/^www\./, '')
   }
+}
+
+/**
+ * Global counting gate for heavy browser sessions (one Chromium context per session).
+ *
+ * Sized from free RAM when a job starts: a busy SPA context costs a few hundred MB, so a
+ * machine with ~1 GB free simply cannot hold 50 of them — the OS pages, every session slows
+ * down several-fold, and raising the thread count appears to do nothing. Queueing instead of
+ * paging keeps per-session latency predictable, which is what actually moves wall-clock time.
+ */
+export class ConcurrencyGate {
+  private active = 0
+  private waiters: Array<() => void> = []
+  readonly capacity: number
+
+  constructor(capacity: number) {
+    this.capacity = Math.max(1, capacity)
+  }
+
+  /** Take a slot only if one is free right now (lets callers keep doing other work). */
+  tryAcquire(): boolean {
+    if (this.active >= this.capacity) return false
+    this.active++
+    return true
+  }
+
+  async acquire(): Promise<void> {
+    if (this.tryAcquire()) return
+    await new Promise<void>((resolve) => this.waiters.push(resolve))
+  }
+
+  release(): void {
+    const next = this.waiters.shift()
+    if (next) next() // hand this slot straight to the next waiter
+    else this.active--
+  }
+}
+
+/**
+ * How many browser sessions may run at once on this machine.
+ * Leaves ~35% of free RAM for the OS, the app and the fast-HTTP tier.
+ *
+ * shortcut: sampled once per job; make it live if a long run has to share RAM with other apps.
+ */
+export function deriveBrowserBudget(
+  threads: number,
+  freeBytes: number,
+  perSessionBytes = 280 * 1024 * 1024,
+): number {
+  const byRam = Math.floor((Math.max(0, freeBytes) * 0.65) / perSessionBytes)
+  return Math.min(threads, Math.max(2, Math.min(12, byRam)))
 }

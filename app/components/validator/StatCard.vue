@@ -2,8 +2,12 @@
 import type { Tone } from '#shared/utils/status-display'
 
 /**
- * One figure in the summary strip: a big number, a label, and a tone accent bar.
- * `active`/`select` let a card double as a status filter toggle in the dashboard.
+ * One cell of the summary board: a lamp, a signage label, and the figure in flap
+ * digits. Local-status cells double as filters — clicking one narrows the table to
+ * that status; clicking the active one clears it.
+ *
+ * The cell has no border of its own: it is a cell of the board in Summary.vue, which
+ * supplies the surrounding frame and the hairline gaps.
  */
 const props = withDefaults(
   defineProps<{
@@ -19,14 +23,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{ select: [] }>()
 
-const BAR: Record<Tone, string> = {
-  ok: 'bg-ok',
-  warn: 'bg-warn',
-  danger: 'bg-danger',
-  unknown: 'bg-unknown',
-  neutral: 'bg-line-warm',
-}
-
 const tag = computed(() => (props.interactive ? 'button' : 'div'))
 </script>
 
@@ -35,18 +31,18 @@ const tag = computed(() => (props.interactive ? 'button' : 'div'))
     :is="tag"
     :type="interactive ? 'button' : undefined"
     :aria-pressed="interactive ? active : undefined"
-    class="relative flex flex-col overflow-hidden rounded-card border bg-panel px-4 py-3.5 text-left transition-colors"
+    class="flex flex-col gap-2 bg-board px-3 py-3 text-left transition-colors"
     :class="[
-      interactive ? 'cursor-pointer hover:border-forest/30' : '',
-      active ? 'border-forest ring-1 ring-forest' : 'border-line',
+      interactive ? 'cursor-pointer hover:bg-board-2' : '',
+      active ? 'bg-board-2 ring-1 ring-sign ring-inset' : '',
     ]"
     @click="interactive && emit('select')"
   >
-    <span class="absolute inset-y-0 left-0 w-1" :class="BAR[tone]" aria-hidden="true" />
-    <span class="font-display text-[26px] leading-none font-bold tracking-[-0.03em] text-forest tabular-nums">
-      {{ value }}
+    <span class="flex items-center gap-2">
+      <span class="lamp size-[7px]" :class="`lamp-${tone}`" aria-hidden="true" />
+      <span class="sign-label text-rail-quiet">{{ label }}</span>
     </span>
-    <span class="mt-1.5 text-[12px] font-bold tracking-wide text-body uppercase">{{ label }}</span>
-    <span v-if="hint" class="mt-0.5 text-[11px] text-muted">{{ hint }}</span>
+    <BoardFlap :value="value" :size="21" />
+    <span v-if="hint" class="text-[11px] text-rail-quiet">{{ hint }}</span>
   </component>
 </template>

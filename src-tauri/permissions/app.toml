@@ -1,0 +1,26 @@
+# Permissions for this application's own commands (the ones registered in `generate_handler!`).
+#
+# Tauri denies every invoke from the webview unless a capability grants it. Plugin commands carry
+# their own manifests, but app commands need one here: without any file in this directory no
+# `__app-acl__` manifest is built, so `get_device_hwid`, the native licence store and
+# `get_backend_status` were all rejected with "not allowed ... Plugin not found" and the UI
+# silently fell back to a random per-install id in localStorage.
+#
+# `fast_scan_folder` / `read_cookie_files` are licence-gated in Rust: they verify the Ed25519
+# token, the hardware binding and the clock before touching the disk, so granting them here
+# cannot be used to bypass authorization.
+#
+# Anything added to `generate_handler!` must be listed below or the webview cannot call it.
+
+[[permission]]
+identifier = "allow-app-commands"
+description = "Grants the application window access to its own commands: read the hardware id, read/write/clear the hardware-locked licence store, and query local backend engine status."
+commands.allow = [
+  "get_device_hwid",
+  "get_native_license_status",
+  "set_native_license",
+  "clear_native_license",
+  "get_backend_status",
+  "fast_scan_folder",
+  "read_cookie_files",
+]

@@ -193,30 +193,30 @@ onUnmounted(() => {
   <Teleport to="body">
     <div
       v-if="isOpen && session"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-forest/60 p-3 sm:p-5 backdrop-blur-xs animate-in fade-in duration-200"
+      class="overlay-in fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 p-3 sm:p-5 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="session-modal-title"
       @click.self="emit('close')"
     >
       <div
-        class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-panel border border-line bg-panel shadow-2xl text-left transition-all"
+        class="panel-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-panel border border-line bg-panel shadow-2xl text-left transition-all"
       >
         <!-- Modal Header -->
         <div class="flex items-start justify-between border-b border-line bg-cream/70 px-5 py-4">
           <div class="flex items-start gap-3">
-            <div class="grid size-10 shrink-0 place-items-center rounded-xl bg-sand border border-line text-forest font-bold shadow-xs">
+            <div class="grid size-10 shrink-0 place-items-center rounded-card bg-sand border border-line text-forest font-bold shadow-xs">
               <span class="text-[12px] uppercase tracking-wider">{{ (session.platform || session.site).slice(0, 2) }}</span>
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span
-                  class="rounded-full bg-forest px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-cream uppercase shadow-xs"
+                  class="rounded-cell bg-forest px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-cream uppercase shadow-xs"
                 >
                   {{ session.platform || 'generic' }}
                 </span>
                 <span class="text-[13px] text-muted font-medium">· {{ session.site }}</span>
-                <span class="inline-flex items-center gap-1 rounded-full bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-green">
+                <span class="inline-flex items-center gap-1 rounded-cell bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-green">
                   <IconShieldCheck :size="12" /> Verified Valid
                 </span>
               </div>
@@ -294,7 +294,7 @@ onUnmounted(() => {
             <div v-if="!validMetadataEntries.length" class="rounded-panel border border-dashed border-line p-8 text-center text-muted">
               <IconUser :size="24" class="mx-auto mb-2 opacity-50" />
               <p class="text-[13px]">No specific profile metadata extracted for this session.</p>
-              <p class="text-[11px] mt-1">Cookies were verified and authenticated successfully on {{ session.site }}.</p>
+              <p class="text-[12px] mt-1">Cookies were verified and authenticated successfully on {{ session.site }}.</p>
             </div>
 
             <!-- Grid of Valid Details (Zero empty dashes!) -->
@@ -304,7 +304,7 @@ onUnmounted(() => {
                 :key="k"
                 class="rounded-card border border-line bg-cream/50 p-3 shadow-2xs hover:border-green/40 transition-colors"
               >
-                <div class="text-[10px] font-bold tracking-wider text-muted uppercase">
+                <div class="text-[11px] font-bold tracking-wider text-muted uppercase">
                   {{ label(k) }}
                 </div>
                 <div class="mt-1 text-[14px] font-semibold text-forest break-words">
@@ -338,7 +338,7 @@ onUnmounted(() => {
                 <div v-if="session.durationMs != null">
                   <span class="font-semibold text-body">Run Duration:</span>
                   <span class="font-mono font-bold text-forest ml-1">⚡ {{ session.durationMs < 1000 ? `${session.durationMs}ms` : `${(session.durationMs / 1000).toFixed(2)}s` }}</span>
-                  <span class="text-[10px] text-muted ml-1">({{ session.durationMs < 500 ? 'Fast API check' : 'Browser validation' }})</span>
+                  <span class="text-[11px] text-muted ml-1">({{ session.durationMs < 500 ? 'Fast API check' : 'Browser validation' }})</span>
                 </div>
                 <div><span class="font-semibold text-body">HTTP Status:</span> <span class="font-mono font-bold text-forest">{{ session.httpStatus || 200 }}</span></div>
                 <div v-if="session.folderName"><span class="font-semibold text-body">Batch Folder:</span> {{ session.folderName }}</div>
@@ -356,13 +356,13 @@ onUnmounted(() => {
                 <h3 class="text-[13px] font-bold text-forest uppercase tracking-wider">
                   Session Cookie Tokens ({{ session.cookieCount }})
                 </h3>
-                <p class="text-[11px] text-muted">Authentication cookies loaded and scoped for {{ session.site }}.</p>
+                <p class="text-[12px] text-muted">Authentication cookies loaded and scoped for {{ session.site }}.</p>
               </div>
 
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-forest transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer"
                   @click="copyCookies"
                 >
                   <IconCheck v-if="copied" :size="13" />
@@ -383,7 +383,7 @@ onUnmounted(() => {
             <!-- Detailed Cookies Table -->
             <div v-if="detailedCookies.length" class="overflow-x-auto rounded-card border border-line">
               <table class="w-full text-left text-[12px]">
-                <thead class="bg-sand/70 text-[10px] font-bold text-muted uppercase tracking-wider">
+                <thead class="bg-sand/70 text-[11px] font-bold text-muted uppercase tracking-wider">
                   <tr>
                     <th class="px-3 py-2">Cookie Name</th>
                     <th class="px-3 py-2">Domain</th>
@@ -392,14 +392,14 @@ onUnmounted(() => {
                     <th class="px-3 py-2">Expires</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-line">
+                <tbody class="rows-resolve divide-y divide-line">
                   <tr v-for="c in detailedCookies" :key="c.name" class="hover:bg-sand/20">
                     <td class="px-3 py-2 font-mono font-bold text-forest">{{ c.name }}</td>
                     <td class="px-3 py-2 font-mono text-muted text-[11px]">{{ c.domain }}</td>
                     <td class="px-3 py-2 font-mono text-muted text-[11px]">{{ c.path || '/' }}</td>
                     <td class="px-3 py-2">
                       <span
-                        class="rounded px-1.5 py-0.5 text-[10px] font-bold"
+                        class="rounded px-1.5 py-0.5 text-[11px] font-bold"
                         :class="c.local_status === 'NOT_EXPIRED' ? 'bg-ok-tile text-green' : 'bg-sand text-muted'"
                       >
                         {{ c.local_status }}
@@ -419,7 +419,7 @@ onUnmounted(() => {
                 <span class="text-[11px] font-bold text-forest uppercase">Netscape Cookie String</span>
                 <span class="text-[11px] text-muted">{{ session.cookieCount }} cookies</span>
               </div>
-              <pre class="max-h-72 overflow-auto rounded-card bg-forest/95 p-3 text-[11px] font-mono text-cream leading-relaxed select-all">{{ rawNetscapeString }}</pre>
+              <pre class="max-h-72 overflow-auto rounded-card border border-line bg-sand-deep p-3 text-[12px] font-mono text-forest leading-relaxed select-all">{{ rawNetscapeString }}</pre>
             </div>
           </div>
 
@@ -430,11 +430,11 @@ onUnmounted(() => {
                 <h3 class="text-[13px] font-bold text-forest uppercase tracking-wider">
                   Raw Netscape Cookies
                 </h3>
-                <p class="text-[11px] text-muted">Direct format used by curl, Puppeteer, and competitor checkers.</p>
+                <p class="text-[12px] text-muted">Direct format used by curl, Puppeteer, and competitor checkers.</p>
               </div>
               <button
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-forest transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer"
                 @click="copyCookies"
               >
                 <IconCheck v-if="copied" :size="13" />
@@ -443,7 +443,7 @@ onUnmounted(() => {
               </button>
             </div>
 
-            <pre class="max-h-80 overflow-auto rounded-card border border-line bg-forest/95 p-3.5 text-[11px] font-mono text-cream leading-relaxed select-all whitespace-pre">{{ rawNetscapeString }}</pre>
+            <pre class="max-h-80 overflow-auto rounded-card border border-line bg-sand-deep p-3.5 text-[12px] font-mono text-forest leading-relaxed select-all whitespace-pre">{{ rawNetscapeString }}</pre>
 
             <div class="rounded-panel border border-line bg-sand/30 p-3 text-[11px] text-muted font-mono space-y-1">
               <div><span class="text-forest font-bold">Session ID:</span> {{ session.id }}</div>
@@ -459,7 +459,7 @@ onUnmounted(() => {
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-cream/70 px-5 py-3.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-field border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] font-bold text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 rounded-field border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] font-bold text-danger hover:bg-danger hover:text-cream transition-colors cursor-pointer"
             @click="emit('delete', session.id); emit('close')"
           >
             <IconTrash2 :size="14" />
@@ -469,7 +469,7 @@ onUnmounted(() => {
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-field bg-green px-4 py-2 text-[12px] font-bold text-cream hover:bg-forest transition-colors cursor-pointer shadow-xs"
+              class="inline-flex items-center gap-1.5 rounded-field bg-green px-4 py-2 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer shadow-xs"
               @click="copyCookies"
             >
               <IconCheck v-if="copied" :size="14" />

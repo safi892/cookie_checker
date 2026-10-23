@@ -89,13 +89,13 @@ async function handleValidateAll() {
 
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-forest/50 p-4 backdrop-blur-xs animate-in fade-in duration-200"
+    class="overlay-in fixed inset-0 z-50 flex items-center justify-center bg-scrim/70 p-4 backdrop-blur-xs"
     role="dialog"
     aria-modal="true"
     aria-labelledby="proxy-modal-title"
   >
     <div
-      class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-panel border border-line bg-panel shadow-2xl text-left"
+      class="panel-in flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-panel border border-line bg-panel shadow-2xl text-left"
     >
       <!-- Header -->
       <div class="flex items-center justify-between border-b border-line bg-cream/60 px-5 py-4">
@@ -159,7 +159,7 @@ async function handleValidateAll() {
                 v-model="filePathInput"
                 type="text"
                 placeholder="/path/to/proxies.txt or C:\proxies.txt"
-                class="flex-1 rounded-field border border-line bg-cream px-3 py-2 text-[12px] font-mono text-forest placeholder:text-muted/60 focus:border-green focus:outline-none"
+                class="flex-1 rounded-field border border-line bg-cream px-3 py-2 text-[12px] font-mono text-forest placeholder:text-muted focus:border-green focus:outline-none"
                 @keydown.enter="handleImportFile"
               />
               <button
@@ -174,13 +174,13 @@ async function handleValidateAll() {
               <button
                 type="button"
                 :disabled="!filePathInput.trim() || importing"
-                class="rounded-field bg-green px-4 py-2 text-[12px] font-bold text-cream hover:bg-forest transition-colors cursor-pointer disabled:opacity-50"
+                class="rounded-field bg-green px-4 py-2 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed"
                 @click="handleImportFile"
               >
                 {{ importing ? 'Importing…' : 'Import File' }}
               </button>
             </div>
-            <p class="text-[10px] text-muted">
+            <p class="text-[12px] text-muted">
               Reads proxies directly from your local file system. Supports standard proxy text exports.
             </p>
           </div>
@@ -195,16 +195,16 @@ async function handleValidateAll() {
               v-model="textInput"
               rows="3"
               placeholder="123.45.67.89:8080&#10;123.45.67.89:8080:username:password&#10;http://user:pass@proxy.io:8080&#10;socks5://user:pass@127.0.0.1:1080"
-              class="w-full rounded-field border border-line bg-cream px-3 py-2 text-[11px] font-mono text-forest placeholder:text-muted/60 focus:border-green focus:outline-none"
+              class="w-full rounded-field border border-line bg-cream px-3 py-2 text-[11px] font-mono text-forest placeholder:text-muted focus:border-green focus:outline-none"
             />
             <div class="flex justify-between items-center">
-              <span class="text-[10px] text-muted">
+              <span class="text-[11px] text-muted">
                 Supports IP:Port, IP:Port:User:Pass, HTTP, HTTPS, and SOCKS5.
               </span>
               <button
                 type="button"
                 :disabled="!textInput.trim() || importing"
-                class="rounded-field bg-green px-4 py-1.5 text-[12px] font-bold text-cream hover:bg-forest transition-colors cursor-pointer disabled:opacity-50"
+                class="rounded-field bg-green px-4 py-1.5 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed"
                 @click="handleImportText"
               >
                 {{ importing ? 'Importing…' : 'Import List' }}
@@ -213,10 +213,10 @@ async function handleValidateAll() {
           </div>
 
           <!-- Success / Error Notice -->
-          <p v-if="importSuccessMsg" class="text-[11px] font-bold text-green flex items-center gap-1">
+          <p v-if="importSuccessMsg" class="text-[12px] font-bold text-green flex items-center gap-1">
             <IconCheck :size="13" /> {{ importSuccessMsg }}
           </p>
-          <p v-if="error" class="text-[11px] font-bold text-bad flex items-center gap-1">
+          <p v-if="error" class="text-[12px] font-bold text-danger flex items-center gap-1">
             <IconAlertCircle :size="13" /> {{ error }}
           </p>
         </div>
@@ -235,7 +235,7 @@ async function handleValidateAll() {
                 <span>Enable Proxy Pool</span>
                 <span
                   v-if="poolEnabled"
-                  class="rounded bg-ok-tile px-1.5 py-0.2 text-[9px] font-bold text-green uppercase"
+                  class="rounded bg-ok-tile px-1.5 py-0.2 text-[11px] font-bold text-green uppercase"
                 >
                   Active
                 </span>
@@ -259,7 +259,7 @@ async function handleValidateAll() {
             <button
               type="button"
               :disabled="proxies.length === 0 || validating"
-              class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-forest transition-colors cursor-pointer disabled:opacity-50"
+              class="inline-flex items-center gap-1.5 rounded-field bg-green px-3 py-1.5 text-[12px] font-bold text-cream hover:bg-green/90 transition-colors cursor-pointer disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed"
               @click="handleValidateAll"
             >
               <IconRefreshCw :size="13" :class="{ 'animate-spin': validating }" />
@@ -270,7 +270,7 @@ async function handleValidateAll() {
               v-if="deadProxies.length > 0"
               type="button"
               :disabled="validating"
-              class="rounded-field border border-bad/30 bg-bad/5 px-2.5 py-1.5 text-[11px] font-bold text-bad hover:bg-bad hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              class="rounded-field border border-danger/30 bg-danger/5 px-2.5 py-1.5 text-[11px] font-bold text-danger hover:bg-danger hover:text-cream transition-colors cursor-pointer disabled:opacity-50"
               title="Remove dead proxies from list"
               @click="removeDead"
             >
@@ -281,7 +281,7 @@ async function handleValidateAll() {
               v-if="proxies.length > 0"
               type="button"
               :disabled="validating"
-              class="rounded-field border border-line bg-cream px-2 py-1.5 text-[11px] font-semibold text-muted hover:text-bad transition-colors cursor-pointer disabled:opacity-50"
+              class="rounded-field border border-line bg-cream px-2 py-1.5 text-[11px] font-semibold text-muted hover:text-danger transition-colors cursor-pointer disabled:opacity-50"
               title="Clear all proxies"
               @click="clearPool"
             >
@@ -298,7 +298,7 @@ async function handleValidateAll() {
             <span class="font-bold text-green bg-ok-tile px-2 py-0.5 rounded">
               Working: {{ workingProxies.length }}
             </span>
-            <span v-if="deadProxies.length > 0" class="font-bold text-bad bg-bad/10 px-2 py-0.5 rounded">
+            <span v-if="deadProxies.length > 0" class="font-bold text-danger bg-danger/10 px-2 py-0.5 rounded">
               Dead: {{ deadProxies.length }}
             </span>
             <span v-if="untestedProxies.length > 0" class="text-muted">
@@ -315,7 +315,7 @@ async function handleValidateAll() {
         <div class="rounded-panel border border-line bg-panel overflow-hidden">
           <div class="max-h-[340px] overflow-y-auto">
             <table v-if="proxies.length > 0" class="w-full text-left text-[11px]">
-              <thead class="sticky top-0 border-b border-line bg-cream text-[10px] font-bold uppercase text-muted">
+              <thead class="sticky top-0 border-b border-line bg-cream text-[11px] font-bold uppercase text-muted">
                 <tr>
                   <th class="px-3 py-2">Status</th>
                   <th class="px-3 py-2">Proxy Address</th>
@@ -331,14 +331,14 @@ async function handleValidateAll() {
                   v-for="p in proxies"
                   :key="p.id"
                   class="transition-colors hover:bg-cream/40"
-                  :class="p.status === 'working' ? 'bg-ok-tile/20' : p.status === 'dead' ? 'bg-bad/5' : ''"
+                  :class="p.status === 'working' ? 'bg-ok-tile/20' : p.status === 'dead' ? 'bg-danger/5' : ''"
                 >
                   <!-- Status -->
                   <td class="px-3 py-2 font-bold whitespace-nowrap">
                     <span v-if="p.status === 'working'" class="inline-flex items-center gap-1 text-green">
                       <IconCheck :size="13" /> Working
                     </span>
-                    <span v-else-if="p.status === 'dead'" class="inline-flex items-center gap-1 text-bad">
+                    <span v-else-if="p.status === 'dead'" class="inline-flex items-center gap-1 text-danger">
                       <IconAlertCircle :size="13" /> Dead
                     </span>
                     <span v-else-if="p.status === 'testing'" class="inline-flex items-center gap-1 text-green animate-pulse">
@@ -354,7 +354,7 @@ async function handleValidateAll() {
                     {{ p.host }}:{{ p.port }}
                     <span
                       v-if="p.auth"
-                      class="ml-1 rounded bg-sand px-1 py-0.5 text-[9px] font-sans font-bold text-muted uppercase"
+                      class="ml-1 rounded bg-sand px-1 py-0.5 text-[11px] font-sans font-bold text-muted uppercase"
                       title="Authenticated Proxy"
                     >
                       Auth ({{ p.auth.username }})
@@ -375,7 +375,7 @@ async function handleValidateAll() {
                   <td class="px-3 py-2 font-mono font-bold">
                     <span
                       v-if="p.latencyMs"
-                      :class="p.latencyMs < 600 ? 'text-green' : p.latencyMs < 1500 ? 'text-amber-600' : 'text-bad'"
+                      :class="p.latencyMs < 600 ? 'text-green' : p.latencyMs < 1500 ? 'text-warn' : 'text-danger'"
                     >
                       {{ p.latencyMs }}ms
                     </span>
@@ -385,7 +385,7 @@ async function handleValidateAll() {
                   <!-- Details / Error -->
                   <td class="px-3 py-2 text-muted max-w-[200px] truncate" :title="p.error || ''">
                     <span v-if="p.status === 'working'" class="text-green font-semibold">Ready for validation</span>
-                    <span v-else-if="p.error" class="text-bad">{{ p.error }}</span>
+                    <span v-else-if="p.error" class="text-danger">{{ p.error }}</span>
                     <span v-else>—</span>
                   </td>
 
@@ -393,7 +393,7 @@ async function handleValidateAll() {
                   <td class="px-3 py-2 text-right">
                     <button
                       type="button"
-                      class="rounded p-1 text-muted hover:text-bad hover:bg-bad/10 transition-colors cursor-pointer"
+                      class="rounded p-1 text-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
                       title="Remove proxy"
                       @click="removeProxy(p.id)"
                     >
@@ -410,7 +410,7 @@ async function handleValidateAll() {
                 <IconGlobe :size="20" />
               </div>
               <p class="text-[13px] font-bold text-forest">No Proxies in Pool</p>
-              <p class="text-[11px] text-muted max-w-sm mx-auto">
+              <p class="text-[12px] text-muted max-w-sm mx-auto">
                 Add your proxies via file path or paste them above. You can then test their health and route your validation threads only through alive proxies.
               </p>
             </div>

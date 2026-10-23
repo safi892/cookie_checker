@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-17T14:35:00Z",
+  "title": "Design System: Cookie Session Validator",
+  "extensions": {
+    "colorMeta": {
+      "rail-blue": {
+        "role": "secondary",
+        "displayName": "Rail Blue",
+        "canonical": "#0d2242",
+        "tonalRamp": ["hsl(216 54% 9%)", "hsl(216 54% 15%)", "hsl(216 54% 24%)", "hsl(216 54% 34%)", "hsl(216 54% 44%)", "hsl(216 54% 58%)", "hsl(216 54% 72%)", "hsl(216 54% 86%)"]
+      },
+      "signage-amber": {
+        "role": "primary",
+        "displayName": "Signage Amber",
+        "canonical": "#f5b942",
+        "tonalRamp": ["hsl(40 90% 15%)", "hsl(40 90% 25%)", "hsl(40 90% 35%)", "hsl(40 90% 45%)", "hsl(40 90% 55%)", "hsl(40 90% 62%)", "hsl(40 90% 76%)", "hsl(40 90% 90%)"]
+      },
+      "board-charcoal": {
+        "role": "tertiary",
+        "displayName": "Board Charcoal",
+        "canonical": "#0a0f16",
+        "tonalRamp": ["hsl(215 38% 3%)", "hsl(215 38% 8%)", "hsl(215 38% 15%)", "hsl(215 38% 25%)", "hsl(215 38% 38%)", "hsl(215 38% 54%)", "hsl(215 38% 70%)", "hsl(215 38% 88%)"]
+      },
+      "cool-concrete": {
+        "role": "neutral",
+        "displayName": "Cool Concrete",
+        "canonical": "#eceff4",
+        "tonalRamp": ["hsl(218 27% 15%)", "hsl(218 27% 25%)", "hsl(218 27% 35%)", "hsl(218 27% 48%)", "hsl(218 27% 60%)", "hsl(218 27% 74%)", "hsl(218 27% 87%)", "hsl(218 27% 94%)"]
+      },
+      "night-hall": {
+        "role": "neutral",
+        "displayName": "Night Hall",
+        "canonical": "#0b1523",
+        "tonalRamp": ["hsl(215 52% 9%)", "hsl(215 52% 14%)", "hsl(215 52% 21%)", "hsl(215 52% 30%)", "hsl(215 52% 41%)", "hsl(215 52% 55%)", "hsl(215 52% 72%)", "hsl(215 52% 90%)"]
+      },
+      "status-ok": {
+        "role": "tertiary",
+        "displayName": "Status Ok (session valid)",
+        "canonical": "#0b5f4f",
+        "tonalRamp": ["hsl(169 79% 12%)", "hsl(169 79% 21%)", "hsl(169 79% 30%)", "hsl(169 79% 40%)", "hsl(169 79% 52%)", "hsl(169 79% 64%)", "hsl(169 79% 78%)", "hsl(169 79% 92%)"]
+      },
+      "status-warn": {
+        "role": "tertiary",
+        "displayName": "Status Warn (not expired, local)",
+        "canonical": "#7a5510",
+        "tonalRamp": ["hsl(39 77% 14%)", "hsl(39 77% 27%)", "hsl(39 77% 36%)", "hsl(39 77% 46%)", "hsl(39 77% 56%)", "hsl(39 77% 68%)", "hsl(39 77% 80%)", "hsl(39 77% 92%)"]
+      },
+      "status-danger": {
+        "role": "tertiary",
+        "displayName": "Status Danger (expired)",
+        "canonical": "#9c3013",
+        "tonalRamp": ["hsl(13 78% 15%)", "hsl(13 78% 24%)", "hsl(13 78% 34%)", "hsl(13 78% 44%)", "hsl(13 78% 55%)", "hsl(13 78% 67%)", "hsl(13 78% 80%)", "hsl(13 78% 92%)"]
+      },
+      "status-neutral": {
+        "role": "neutral",
+        "displayName": "Status Neutral (session cookie / not tested)",
+        "canonical": "#55657d",
+        "tonalRamp": ["hsl(216 19% 15%)", "hsl(216 19% 25%)", "hsl(216 19% 34%)", "hsl(216 19% 41%)", "hsl(216 19% 53%)", "hsl(216 19% 66%)", "hsl(216 19% 80%)", "hsl(216 19% 92%)"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Signage", "purpose": "The page's own name, once per route. Condensed, uppercase, never above 54px." },
+      "headline": { "displayName": "Panel Heading", "purpose": "Panel and modal headings." },
+      "title": { "displayName": "Block Heading", "purpose": "Heading of a block inside a panel." },
+      "body": { "displayName": "Reading", "purpose": "Descriptions, held at 68ch measure inside panels." },
+      "label": { "displayName": "Micro-label", "purpose": "11px uppercase tracked label above a group of cells. The floor for content-bearing text." },
+      "digits": { "displayName": "Board Digits", "purpose": "Every comparable number: flap glyphs, counters, day counts, IDs. Tabular mono." }
+    },
+    "shadows": [
+      { "name": "flap-cell", "value": "inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 4px rgba(0,0,0,0.45)", "purpose": "A split-flap tile: upper half catching light, plus contact shadow on the board." },
+      { "name": "lamp", "value": "0 1px 2px rgba(0,0,0,0.45)", "purpose": "An indicator light sitting proud of its panel." },
+      { "name": "overlay", "value": "0 8px 24px rgba(0,0,0,0.35)", "purpose": "A modal or the mobile drawer — a real overlay above the page." }
+    ],
+    "motion": [
+      { "name": "ease-out-soft", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Default easing for colour, opacity and border transitions." },
+      { "name": "ease-flap", "value": "cubic-bezier(0.16, 0.9, 0.24, 1)", "purpose": "The flap's own curve: falls from the top edge and settles." },
+      { "name": "row-resolve", "value": "opacity 130ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "In a list of readings, the hovered row stays at full opacity and its neighbours recede to 0.5." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The page's one action. Amber field with signage ink; switched off to a neutral fill when disabled.",
+      "html": "<button class=\"ds-btn-primary\"><svg class=\"ds-btn-primary__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16.5 16.5 21 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>SCAN FOLDER</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--color-green);color:var(--color-cream);border:1px solid color-mix(in srgb, var(--color-green) 78%, #000);border-radius:var(--radius-field);padding:8px 16px;font:600 13px/1.2 Archivo, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 140ms cubic-bezier(0.22,1,0.36,1)}.ds-btn-primary:hover{background:color-mix(in srgb, var(--color-green) 88%, var(--color-forest))}.ds-btn-primary:focus-visible{outline:2px solid var(--color-sign);outline-offset:2px}.ds-btn-primary:disabled{background:var(--color-sand);color:var(--color-neutral);border-color:var(--color-line);cursor:not-allowed}.ds-btn-primary__icon{width:15px;height:15px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Equal-weight alternative beside a primary: panel fill, hairline, primary ink.",
+      "html": "<button class=\"ds-btn-quiet\">Browse Folder</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--color-panel);color:var(--color-forest);border:1px solid var(--color-line);border-radius:var(--radius-field);padding:8px 14px;font:600 13px/1.2 Archivo, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:border-color 140ms cubic-bezier(0.22,1,0.36,1)}.ds-btn-quiet:hover{border-color:var(--color-muted)}.ds-btn-quiet:focus-visible{outline:2px solid var(--color-sign);outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "One step sunken below the panel it sits on. Mono for values the user copies or types as data.",
+      "html": "<input class=\"ds-field\" placeholder=\"e.g. C:\\Users\\you\\Downloads\\cookies\" />",
+      "css": ".ds-field{width:100%;box-sizing:border-box;background:var(--color-surface);color:var(--color-forest);border:1px solid var(--color-line);border-radius:var(--radius-field);padding:8px 12px;font:400 13px/1.4 \"Spline Sans Mono\", ui-monospace, monospace}.ds-field::placeholder{color:var(--color-muted)}.ds-field:focus{outline:none;border-color:var(--color-green)}.ds-field:focus-visible{outline:2px solid var(--color-sign);outline-offset:2px}"
+    },
+    {
+      "name": "Rail Destination",
+      "kind": "nav",
+      "refersTo": "board",
+      "description": "A destination in the rail. Active takes amber ink and a rail-cell background; the rail is constant in both themes.",
+      "html": "<a class=\"ds-rail-item ds-rail-item--active\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 19V5M5 12l7-7 7 7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Upload</a>",
+      "css": ".ds-rail-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-cell);background:transparent;color:var(--color-rail-ink);font:600 12px/1.25 Archivo, ui-sans-serif, system-ui, sans-serif;text-decoration:none}.ds-rail-item svg{width:15px;height:15px;color:var(--color-rail-quiet)}.ds-rail-item:hover{background:var(--color-rail-2)}.ds-rail-item--active{background:var(--color-rail-2);color:var(--color-sign)}.ds-rail-item--active svg{color:var(--color-sign)}.ds-rail-item:focus-visible{outline:2px solid var(--color-sign);outline-offset:2px}"
+    },
+    {
+      "name": "Platform Chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "Selection, not status: amber tint when in the run, tinted panel when not. Each carries a lamp dot that is never the only signal.",
+      "html": "<div style=\"display:flex;gap:8px;flex-wrap:wrap\"><span class=\"ds-chip ds-chip--on\"><i class=\"ds-chip__dot\"></i>YouTube</span><span class=\"ds-chip\"><i class=\"ds-chip__dot ds-chip__dot--off\"></i>Reddit</span></div>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:var(--radius-cell);padding:4px 10px;font:600 11px/1.3 Archivo, ui-sans-serif, system-ui, sans-serif;background:var(--color-sand);color:var(--color-body)}.ds-chip--on{background:color-mix(in srgb, var(--color-green) 10%, transparent);border-color:color-mix(in srgb, var(--color-green) 40%, transparent);color:var(--color-green)}.ds-chip__dot{width:6px;height:6px;border-radius:9999px;background:var(--color-green);border:1px solid rgba(0,0,0,0.35)}.ds-chip__dot--off{background:var(--color-neutral)}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "chip-quiet",
+      "description": "The two truths: server-verified status and local clock status. Lamp plus icon plus label, never colour alone.",
+      "html": "<div style=\"display:flex;gap:8px;flex-wrap:wrap\"><span class=\"ds-status\" style=\"background:var(--color-ok-tile);color:var(--color-ok)\"><i class=\"ds-status__lamp\" style=\"background:var(--color-ok)\"></i>Valid</span><span class=\"ds-status\" style=\"background:var(--color-warn-tile);color:var(--color-warn)\"><i class=\"ds-status__lamp\" style=\"background:var(--color-warn)\"></i>Not expired</span><span class=\"ds-status\" style=\"background:var(--color-danger-tile);color:var(--color-danger)\"><i class=\"ds-status__lamp\" style=\"background:var(--color-danger)\"></i>Expired</span><span class=\"ds-status\" style=\"background:var(--color-neutral-tile);color:var(--color-neutral)\"><i class=\"ds-status__lamp\" style=\"background:var(--color-neutral)\"></i>Not tested</span></div>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:6px;border-radius:var(--radius-cell);padding:3px 8px;font:700 11px/1.3 Archivo, ui-sans-serif, system-ui, sans-serif;text-transform:uppercase;letter-spacing:0.06em}.ds-status__lamp{width:6px;height:6px;border-radius:9999px;border:1px solid rgba(0,0,0,0.35);box-shadow:0 1px 2px rgba(0,0,0,0.45)}"
+    },
+    {
+      "name": "Board Cell",
+      "kind": "custom",
+      "refersTo": "board-cell",
+      "description": "The signature object: an 11px label above flap tiles. Charcoal in both themes, glyphs in tabular mono, a split line across each tile.",
+      "html": "<div class=\"ds-board\"><div class=\"ds-board__cell\"><span class=\"ds-board__label\">Tested</span><div class=\"ds-board__digits\"><span class=\"ds-flap\">0</span><span class=\"ds-flap\">4</span><span class=\"ds-flap\">2</span></div></div><div class=\"ds-board__cell\"><span class=\"ds-board__label\">Valid</span><div class=\"ds-board__digits\"><span class=\"ds-flap\">0</span><span class=\"ds-flap\">1</span><span class=\"ds-flap\">7</span></div></div></div>",
+      "css": ".ds-board{display:flex;background:var(--color-board);border:1px solid var(--color-board-line);border-radius:var(--radius-card);padding:8px}.ds-board__cell{display:flex;flex-direction:column;gap:6px;padding:0 12px;border-left:1px solid var(--color-board-line)}.ds-board__cell:first-child{border-left:0;padding-left:0}.ds-board__label{font:700 11px/1.2 Archivo, ui-sans-serif, system-ui, sans-serif;letter-spacing:0.14em;text-transform:uppercase;color:var(--color-rail-quiet)}.ds-board__digits{display:flex;gap:3px}.ds-flap{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:1.2em;padding:1px 2px;background:linear-gradient(#18212c 0 49.8%, var(--color-board-2) 50.2% 100%);color:var(--color-board-ink);font:600 15px/1.35 \"Spline Sans Mono\", ui-monospace, monospace;font-variant-numeric:tabular-nums;border-radius:var(--radius-cell);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 2px 4px rgba(0,0,0,0.45);overflow:hidden}.ds-flap::after{content:\"\";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,0.65)}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "description": "A card: flat panel fill, 1px hairline, 10px radius, 20px padding, no shadow. Board rows inside it sit on the same surface.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-panel__title\">Scan Cookie Folder Path</h3><p class=\"ds-panel__body\">Enter the absolute directory path containing your cookie exports.</p></section>",
+      "css": ".ds-panel{background:var(--color-panel);border:1px solid var(--color-line);border-radius:var(--radius-panel);padding:20px}.ds-panel__title{margin:0 0 6px;font:700 17px/1.25 Archivo, ui-sans-serif, system-ui, sans-serif;color:var(--color-forest)}.ds-panel__body{margin:0;max-width:68ch;font:400 14px/1.6 Archivo, ui-sans-serif, system-ui, sans-serif;color:var(--color-body)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Departure Board",
+    "overview": "The app is a departures hall. Every cookie set is a departure: it has a time, a status lamp and a platform destination, and the job of the screen is to clear the hall as fast as possible. That metaphor decides the whole system. The product's own object — a split-flap board — is the thing the interface is built from, not a picture of one: readings change in place, glyphs flip when the value changes, and a quiet band at the top of the hall carries the run.\n\nThe hall has two times of day and the board looks the same in both. The dark theme is a night hall lit by the board: cool slate, never pure black. The light theme is the same hall at noon: cool concrete, never warm paper. The rail keeps one saturated aviation blue at full height in both, so the app is recognizable with all content removed, and the board keeps its charcoal whenever it appears. Only the surfaces and the ink around the board flip.\n\nDensity is high on purpose — the user is a power user mass-checking accounts, and the hall should read like instrumentation, not a dashboard. The atmosphere is calm, mechanical and legible: nothing glows, nothing floats, nothing is decorative. Where the system spends its personality is in three places only — the flap, the lamp and the signage lettering.",
+    "keyCharacteristics": [
+      "One object (the board) and one accent (signage amber); everything else is ground, hairline and ink.",
+      "Two constant zones (rail, board) that never theme-flip, and two that do (ground, panel).",
+      "Split-flap glyphs for anything the user compares; lamps with labels for anything the user judges.",
+      "Condensed signage lettering for headings, one grotesque for UI, one mono for digits.",
+      "Near-rectangular geometry: 3 / 4 / 8 / 10px, nothing rounder.",
+      "Flat surfaces, 1px hairlines, depth only where a physical object needs it."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Signage amber carries brand, selection and the primary action, and nothing else. If a new element wants a colour that is not status, it is asking for amber, rail blue, or ink.", "section": "colors" },
+      { "name": "The Two-Truths Rule", "body": "Status colour describes the cookie's state, never the interface's. Green means the site accepted the session; amber means the local clock says not-expired; vermilion means expired; grey means untested. A selected tab, a hovered row or an active nav item never wears a status colour.", "section": "colors" },
+      { "name": "The Constant Board Rule", "body": "The rail and the board do not participate in theming. Only ground, panel, ink and hairlines flip, which is why the app still reads as itself in either theme.", "section": "colors" },
+      { "name": "The Floor Rule", "body": "No content-bearing text below 11px, and no description paragraph below 12px. Micro-labels are 11px uppercase; they are labels, not body copy.", "section": "typography" },
+      { "name": "The Tabular Rule", "body": "Any number that can change while the user watches uses the mono face with tabular-nums, so digits do not reflow as the value ticks.", "section": "typography" },
+      { "name": "The Real-Object Rule", "body": "A shadow is allowed when the element is pretending to be a physical thing (a flap, a lamp) or is genuinely floating above the page (a modal). A card that wants one is a card that wants a hairline instead.", "section": "elevation" },
+      { "name": "The No-Left-Stripe Rule", "body": "Status and emphasis never come from a coloured bar on the edge of a card. Colour lives in a lamp, a badge, or the surface itself.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the rail and the board constant across themes; flip only ground, panel, ink and hairlines.",
+      "Do hold every lamp at 6–9px with a label or icon beside it; colour never carries status alone.",
+      "Do set comparable numbers in Spline Sans Mono with tabular-nums.",
+      "Do use the 11px uppercase micro-label for groups of cells, and 12px or more for any sentence.",
+      "Do keep the largest radius at 10px and circles only for indicator lights.",
+      "Do keep exactly one primary amber action per page."
+    ],
+    "donts": [
+      "Don't put an eyebrow or kicker above a heading — the page name is the heading.",
+      "Don't use gradient text, glass, blur, or a translucent header; surfaces are opaque.",
+      "Don't give a card a coloured left stripe, a coloured top border, or a hard offset shadow.",
+      "Don't reach for a status colour (green/amber/vermilion) to mean selected, active or new.",
+      "Don't fade a disabled primary with opacity; switch it to the neutral fill instead.",
+      "Don't invent a second accent for premium, licence or pro surfaces — that family wears the rail blue.",
+      "Don't let a shadow do a hairline's job.",
+      "Don't use a character or emoji as an icon; the icon set is Lucide throughout.",
+      "Don't put functional or content-bearing text below 11px."
+    ]
+  }
+}

@@ -620,17 +620,17 @@ watch(() => successfulRows.value.length, (len) => {
     <div class="flex flex-wrap items-center gap-2">
       <IconShieldCheck :size="18" class="text-green" aria-hidden="true" />
       <h2 class="text-[15px] font-bold text-forest">Session validation pipeline</h2>
-      <span class="rounded-full bg-forest px-2 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase">Live</span>
+      <span class="rounded-cell bg-forest px-2 py-0.5 text-[11px] font-bold tracking-wide text-cream uppercase">Live</span>
       <span
-        class="ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold"
-        :class="browserAvailable === false ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200' : browserAvailable ? 'bg-ok-tile text-ok' : 'bg-neutral-tile text-neutral'"
+        class="ml-auto inline-flex items-center gap-1.5 rounded-cell px-2.5 py-1 text-[12px] font-bold"
+        :class="browserAvailable === false ? 'bg-warn-tile text-warn' : browserAvailable ? 'bg-ok-tile text-ok' : 'bg-neutral-tile text-neutral'"
       >
-        <span class="size-1.5 rounded-full" :class="browserAvailable === false ? 'bg-amber-500' : browserAvailable ? 'bg-ok' : 'bg-neutral'" aria-hidden="true" />
+        <span class="size-1.5 rounded-full" :class="browserAvailable === false ? 'bg-warn' : browserAvailable ? 'bg-ok' : 'bg-neutral'" aria-hidden="true" />
         {{ browserAvailable === false ? 'Browser unavailable (Fast HTTP)' : browserAvailable ? 'Chromium / Edge ready' : 'Checking…' }}
       </span>
     </div>
 
-    <p class="mt-2 text-[13px] leading-relaxed text-body">
+    <p class="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-body">
       Validation <span class="font-semibold text-forest">starts automatically</span> on import. Each
       site's whole cookie bundle is loaded into an isolated headless browser and the site is actually
       visited — one record at a time. Only sessions confirmed valid are saved. Large uploads take a
@@ -640,22 +640,22 @@ watch(() => successfulRows.value.length, (len) => {
     <!-- Live Chromium Download Progress Banner -->
     <div
       v-if="downloadState.downloading"
-      class="mt-2.5 rounded-field border border-blue-300 bg-blue-50/90 p-3 text-[12px] text-blue-900 dark:border-blue-700/50 dark:bg-blue-950/20 dark:text-blue-200"
+      class="mt-2.5 rounded-field border border-neutral/30 bg-neutral-tile/90 p-3 text-[12px] text-neutral /50 /20 "
     >
       <div class="flex items-center justify-between mb-1.5 font-semibold">
         <span class="inline-flex items-center gap-1.5">
-          <IconRotateCw :size="14" class="animate-spin text-blue-600 dark:text-blue-400" />
+          <IconRotateCw :size="14" class="animate-spin text-neutral " />
           Downloading Chromium browser automatically…
         </span>
         <span class="font-mono text-[11px]">{{ downloadState.progressPercent }}%</span>
       </div>
-      <div class="h-2 w-full overflow-hidden rounded-full bg-blue-200 dark:bg-blue-900/50">
+      <div class="h-2 w-full overflow-hidden rounded-full bg-neutral-tile /50">
         <div
-          class="h-full bg-blue-600 transition-all duration-300 dark:bg-blue-400"
+          class="h-full bg-neutral transition-all duration-300 "
           :style="{ width: `${downloadState.progressPercent}%` }"
         />
       </div>
-      <p v-if="downloadState.totalBytes > 0" class="mt-1.5 font-mono text-[11px] text-blue-700 dark:text-blue-300">
+      <p v-if="downloadState.totalBytes > 0" class="mt-1.5 font-mono text-[11px] text-neutral ">
         {{ (downloadState.downloadedBytes / (1024 * 1024)).toFixed(1) }} MB / {{ (downloadState.totalBytes / (1024 * 1024)).toFixed(1) }} MB
       </p>
     </div>
@@ -663,7 +663,7 @@ watch(() => successfulRows.value.length, (len) => {
     <!-- Notice if system browser is not detected -->
     <div
       v-else-if="browserAvailable === false"
-      class="mt-2.5 rounded-field border border-amber-300 bg-amber-50/80 p-2.5 text-[12px] text-amber-800 dark:border-amber-700/50 dark:bg-amber-950/20 dark:text-amber-300"
+      class="mt-2.5 rounded-field border border-warn/30 bg-warn/10 p-2.5 text-[12px] text-warn"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="leading-relaxed">
@@ -671,7 +671,7 @@ watch(() => successfulRows.value.length, (len) => {
         </p>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-field bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-cream hover:bg-amber-700 transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center gap-1.5 rounded-field bg-warn px-3 py-1.5 text-[11px] font-bold text-cream hover:bg-warn/90 transition-colors cursor-pointer shrink-0"
           @click="downloadBrowser"
         >
           <IconDownload :size="13" aria-hidden="true" />
@@ -696,7 +696,7 @@ watch(() => successfulRows.value.length, (len) => {
       <button
         v-else
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-field bg-green px-4 py-2 text-[13px] font-bold text-cream transition-colors hover:bg-forest disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-field bg-green px-4 py-2 text-[13px] font-bold text-cream transition-colors hover:bg-green/90 disabled:cursor-not-allowed disabled:bg-sand disabled:text-neutral disabled:border-line disabled:cursor-not-allowed cursor-pointer"
         :disabled="raw.length === 0 || running"
         @click="validate"
       >
@@ -747,7 +747,7 @@ watch(() => successfulRows.value.length, (len) => {
         <span class="text-[11px] text-muted">Demo:</span>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border border-line-warm bg-cream px-2.5 py-1 text-[11px] font-bold text-ok transition-colors hover:border-ok disabled:opacity-40 cursor-pointer"
+          class="inline-flex items-center gap-1 rounded-field border border-line-warm bg-cream px-2.5 py-1 text-[11px] font-bold text-ok transition-colors hover:border-ok disabled:opacity-40 cursor-pointer"
           :disabled="running"
           @click="loadDemo('valid')"
         >
@@ -755,7 +755,7 @@ watch(() => successfulRows.value.length, (len) => {
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border border-line-warm bg-cream px-2.5 py-1 text-[11px] font-bold text-danger transition-colors hover:border-danger disabled:opacity-40 cursor-pointer"
+          class="inline-flex items-center gap-1 rounded-field border border-line-warm bg-cream px-2.5 py-1 text-[11px] font-bold text-danger transition-colors hover:border-danger disabled:opacity-40 cursor-pointer"
           :disabled="running"
           @click="loadDemo('rejected')"
         >
@@ -776,7 +776,7 @@ watch(() => successfulRows.value.length, (len) => {
           <!-- Live Time Run Badge -->
           <span
             v-if="elapsedMs > 0"
-            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold font-mono"
+            class="inline-flex items-center gap-1.5 rounded-cell px-2.5 py-0.5 text-[11px] font-bold font-mono"
             :class="running ? 'bg-green/15 text-forest border border-green/30' : 'bg-forest text-cream'"
             :title="running ? `Validation has been running for ${formattedDuration}` : `Validation finished in ${formattedDuration}`"
           >
@@ -808,7 +808,7 @@ watch(() => successfulRows.value.length, (len) => {
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
-          <span v-if="startedTimeFormatted" class="text-[10px]">
+          <span v-if="startedTimeFormatted" class="text-[11px]">
             Started <strong class="text-forest">{{ startedTimeFormatted }}</strong>
             <template v-if="finishedTimeFormatted"> · Finished <strong class="text-forest">{{ finishedTimeFormatted }}</strong></template>
           </span>
@@ -858,8 +858,8 @@ watch(() => successfulRows.value.length, (len) => {
             <IconCheckCircle2 :size="14" class="text-ok" />
             <span>Successful Accounts</span>
             <span
-              class="rounded-full px-1.5 py-0.2 text-[10px] font-bold font-mono"
-              :class="successfulRows.length > 0 ? 'bg-ok text-white' : 'bg-sand text-muted'"
+              class="rounded-cell px-1.5 py-0.2 text-[11px] font-bold font-mono"
+              :class="successfulRows.length > 0 ? 'bg-ok text-cream' : 'bg-sand text-body'"
             >
               {{ successfulRows.length }}
             </span>
@@ -876,7 +876,7 @@ watch(() => successfulRows.value.length, (len) => {
           >
             <IconActivity :size="14" />
             <span>Live Testing Stream</span>
-            <span class="rounded-full bg-sand px-1.5 py-0.2 text-[10px] font-bold font-mono text-forest">
+            <span class="rounded-cell bg-sand px-1.5 py-0.2 text-[11px] font-bold font-mono text-forest">
               {{ total }}
             </span>
           </button>
@@ -950,7 +950,7 @@ watch(() => successfulRows.value.length, (len) => {
             title="Filter to paid / premium accounts only"
             @click="selectedPlanFilter = 'paid'; successPage = 1"
           >
-            <span class="inline-block size-1.5 rounded-full bg-amber-400"></span>
+            <span class="inline-block size-1.5 rounded-full bg-warn"></span>
             <span>Paid ({{ paidCount }})</span>
           </button>
           <button
@@ -981,7 +981,7 @@ watch(() => successfulRows.value.length, (len) => {
     <!-- VIEW 1: SUCCESSFUL ACCOUNTS TABLE -->
     <div v-if="currentView === 'success'" class="mt-3">
       <!-- If successful rows exist, render the full-featured accounts table -->
-      <div v-if="filteredSuccessRows.length" class="overflow-hidden rounded-card border border-line bg-panel shadow-[0_1px_0_rgba(22,36,30,0.04)]">
+      <div v-if="filteredSuccessRows.length" class="overflow-hidden rounded-card border border-line bg-panel shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div class="overflow-x-auto">
           <table class="w-full min-w-[850px] border-collapse text-left text-[13px]">
             <thead>
@@ -996,7 +996,7 @@ watch(() => successfulRows.value.length, (len) => {
                     <span :class="successSortKey === 'platform' ? 'text-forest font-black' : ''">Platform</span>
                     <span
                       class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
-                      :class="successSortKey === 'platform' ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                      :class="successSortKey === 'platform' ? 'bg-forest text-cream' : 'text-muted group-hover:text-forest'"
                     >
                       <IconArrowUp v-if="successSortKey === 'platform' && successSortDir === 'asc'" :size="10" />
                       <IconArrowDown v-else-if="successSortKey === 'platform' && successSortDir === 'desc'" :size="10" />
@@ -1014,7 +1014,7 @@ watch(() => successfulRows.value.length, (len) => {
                     <span :class="successSortKey === 'account' ? 'text-forest font-black' : ''">Account / User</span>
                     <span
                       class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
-                      :class="successSortKey === 'account' ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                      :class="successSortKey === 'account' ? 'bg-forest text-cream' : 'text-muted group-hover:text-forest'"
                     >
                       <IconArrowUp v-if="successSortKey === 'account' && successSortDir === 'asc'" :size="10" />
                       <IconArrowDown v-else-if="successSortKey === 'account' && successSortDir === 'desc'" :size="10" />
@@ -1034,7 +1034,7 @@ watch(() => successfulRows.value.length, (len) => {
                     </span>
                     <span
                       class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
-                      :class="(successSortKey === 'plan' || successSortKey === 'karma') ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                      :class="(successSortKey === 'plan' || successSortKey === 'karma') ? 'bg-forest text-cream' : 'text-muted group-hover:text-forest'"
                     >
                       <IconArrowUp v-if="(successSortKey === 'plan' || successSortKey === 'karma') && successSortDir === 'asc'" :size="10" />
                       <IconArrowDown v-else-if="(successSortKey === 'plan' || successSortKey === 'karma') && successSortDir === 'desc'" :size="10" />
@@ -1042,13 +1042,13 @@ watch(() => successfulRows.value.length, (len) => {
                     </span>
                     <span
                       v-if="successSortKey === 'karma'"
-                      class="rounded-full bg-orange-100 text-orange-950 border border-orange-300 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-700 px-1.5 py-0.2 text-[9px] font-extrabold normal-case"
+                      class="rounded-cell bg-warn-tile text-warn border border-warn/30 /60   px-1.5 py-0.2 text-[11px] font-extrabold normal-case"
                     >
                       {{ successSortDir === 'desc' ? 'Karma (High→Low)' : 'Karma (Low→High)' }}
                     </span>
                     <span
                       v-else-if="successSortKey === 'plan'"
-                      class="rounded-full bg-ok-tile text-ok border border-ok/30 px-1.5 py-0.2 text-[9px] font-extrabold normal-case"
+                      class="rounded-cell bg-ok-tile text-ok border border-ok/30 px-1.5 py-0.2 text-[11px] font-extrabold normal-case"
                     >
                       {{ successSortDir === 'desc' ? 'Paid first' : 'A-Z' }}
                     </span>
@@ -1066,7 +1066,7 @@ watch(() => successfulRows.value.length, (len) => {
                     <span :class="successSortKey === 'cookies' ? 'text-forest font-black' : ''">Cookies</span>
                     <span
                       class="inline-flex items-center justify-center size-3.5 rounded transition-colors"
-                      :class="successSortKey === 'cookies' ? 'bg-forest text-cream' : 'text-muted/60 group-hover:text-forest'"
+                      :class="successSortKey === 'cookies' ? 'bg-forest text-cream' : 'text-muted group-hover:text-forest'"
                     >
                       <IconArrowUp v-if="successSortKey === 'cookies' && successSortDir === 'asc'" :size="10" />
                       <IconArrowDown v-else-if="successSortKey === 'cookies' && successSortDir === 'desc'" :size="10" />
@@ -1078,18 +1078,18 @@ watch(() => successfulRows.value.length, (len) => {
                 <th scope="col" class="px-3.5 py-2.5 text-right">Details</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody class="rows-resolve">
               <template v-for="row in pagedSuccessRows" :key="row.id">
                 <tr class="border-t border-line align-middle hover:bg-ok-tile/30 transition-colors">
                   <!-- Platform -->
                   <td class="px-3.5 py-2.5">
                     <span
                       v-if="row.platform && row.platform !== 'generic'"
-                      class="rounded-full bg-forest px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase"
+                      class="rounded-cell bg-forest px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-cream uppercase"
                     >
                       {{ row.platform }}
                     </span>
-                    <span v-else class="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold text-forest uppercase">
+                    <span v-else class="rounded-cell bg-sand px-2 py-0.5 text-[11px] font-bold text-forest uppercase">
                       {{ row.site.split('.')[0] }}
                     </span>
                   </td>
@@ -1104,7 +1104,7 @@ watch(() => successfulRows.value.length, (len) => {
                         <span class="font-bold text-forest block truncate max-w-[180px]">
                           {{ getAccountIdentity(row.metadata)?.name || 'Authenticated Session' }}
                         </span>
-                        <span v-if="getAccountIdentity(row.metadata)" class="text-[10px] text-muted font-normal block">
+                        <span v-if="getAccountIdentity(row.metadata)" class="text-[11px] text-muted font-normal block">
                           {{ getAccountIdentity(row.metadata)?.type }}
                         </span>
                       </div>
@@ -1119,21 +1119,21 @@ watch(() => successfulRows.value.length, (len) => {
                         :key="b.label"
                         class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium"
                         :class="b.label === 'Karma'
-                          ? 'bg-orange-100/90 text-orange-950 border border-orange-400 font-bold shadow-2xs dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-600'
+                          ? 'bg-warn-tile/90 text-warn border border-warn/30 font-bold shadow-2xs /50  '
                           : isBadgePaidPlan(b.label, b.value)
-                            ? 'bg-amber-100/90 text-amber-950 border border-amber-400 font-bold shadow-2xs dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-600'
+                            ? 'bg-warn-tile/90 text-warn border border-warn/30 font-bold shadow-2xs /40  '
                             : 'bg-cream border border-line text-forest'"
                       >
                         <span :class="b.label === 'Karma'
-                          ? 'text-orange-800 dark:text-orange-300 font-bold text-[10px]'
+                          ? 'text-warn  font-bold text-[11px]'
                           : isBadgePaidPlan(b.label, b.value)
-                            ? 'text-amber-800 dark:text-amber-300 font-bold text-[10px]'
-                            : 'text-muted text-[10px]'">
+                            ? 'text-warn  font-bold text-[11px]'
+                            : 'text-muted text-[11px]'">
                           {{ b.label }}:
                         </span>
                         <span class="font-semibold">{{ b.value }}</span>
-                        <span v-if="b.label === 'Karma'" class="inline-block size-1.5 rounded-full bg-orange-500 shrink-0"></span>
-                        <span v-else-if="isBadgePaidPlan(b.label, b.value)" class="inline-block size-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                        <span v-if="b.label === 'Karma'" class="inline-block size-1.5 rounded-full bg-warn shrink-0"></span>
+                        <span v-else-if="isBadgePaidPlan(b.label, b.value)" class="inline-block size-1.5 rounded-full bg-warn shrink-0"></span>
                       </span>
                     </div>
                     <span v-else class="text-[12px] text-muted">Confirmed valid</span>
@@ -1158,13 +1158,13 @@ watch(() => successfulRows.value.length, (len) => {
                       <span>{{ row.cookieCount }} cookies</span>
                       <span
                         v-if="row.durationMs"
-                        class="rounded bg-sand px-1.5 py-0.2 text-[9px] font-mono font-bold text-forest border border-line"
+                        class="rounded bg-sand px-1.5 py-0.2 text-[11px] font-mono font-bold text-forest border border-line"
                         :title="`Tested in ${row.durationMs}ms`"
                       >
                         ⚡ {{ row.durationMs < 1000 ? `${row.durationMs}ms` : `${(row.durationMs / 1000).toFixed(1)}s` }}
                       </span>
                     </div>
-                    <span v-if="row.earliestExpiry" class="block text-[10px] text-muted">
+                    <span v-if="row.earliestExpiry" class="block text-[11px] text-muted">
                       exp. {{ formatDate(row.earliestExpiry) }}
                     </span>
                   </td>
@@ -1172,13 +1172,13 @@ watch(() => successfulRows.value.length, (len) => {
                   <!-- Status -->
                   <td class="px-3.5 py-2.5">
                     <div class="flex items-center gap-1.5">
-                      <span class="inline-flex items-center gap-1 rounded-full bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-ok">
+                      <span class="inline-flex items-center gap-1 rounded-cell bg-ok-tile px-2 py-0.5 text-[11px] font-bold text-ok">
                         <IconCheckCircle2 :size="12" />
                         Valid
                       </span>
                       <span
                         v-if="row.persisted"
-                        class="inline-flex items-center gap-1 rounded-full bg-sand px-1.5 py-0.5 text-[10px] font-semibold text-forest"
+                        class="inline-flex items-center gap-1 rounded-cell bg-sand px-1.5 py-0.5 text-[11px] font-semibold text-forest"
                         title="Saved to SQLite database"
                       >
                         <IconDatabase :size="10" />
@@ -1229,7 +1229,7 @@ watch(() => successfulRows.value.length, (len) => {
                           :key="String(key)"
                           class="rounded border border-line bg-cream p-2 text-[12px]"
                         >
-                          <span class="font-bold text-muted uppercase text-[10px] block">{{ String(key) }}</span>
+                          <span class="font-bold text-muted uppercase text-[11px] block">{{ String(key) }}</span>
                           <span class="font-semibold text-forest break-words">{{ String(val) }}</span>
                         </div>
                       </div>
@@ -1276,7 +1276,7 @@ watch(() => successfulRows.value.length, (len) => {
 
       <!-- Empty state when platform filter yields 0 matches -->
       <div v-else-if="successfulRows.length > 0" class="rounded-panel border border-line bg-panel p-8 text-center">
-        <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-sand text-forest">
+        <div class="mx-auto grid size-12 place-items-center rounded-card bg-sand text-forest">
           <IconLayers :size="24" class="text-green" />
         </div>
         <h3 class="mt-3 text-[15px] font-bold text-forest">No accounts for {{ selectedPlatform.toUpperCase() }}</h3>
@@ -1296,7 +1296,7 @@ watch(() => successfulRows.value.length, (len) => {
 
       <!-- Empty state when no successful accounts are found yet -->
       <div v-else class="rounded-panel border border-line bg-panel p-8 text-center">
-        <div class="mx-auto grid size-12 place-items-center rounded-2xl bg-sand text-forest">
+        <div class="mx-auto grid size-12 place-items-center rounded-card bg-sand text-forest">
           <IconShieldCheck :size="24" class="text-green" />
         </div>
         <h3 class="mt-3 text-[15px] font-bold text-forest">No successful accounts found yet</h3>
@@ -1354,7 +1354,7 @@ watch(() => successfulRows.value.length, (len) => {
       <!-- Live records stream -->
       <ul
         ref="listEl"
-        class="max-h-104 space-y-1.5 overflow-y-auto rounded-card border border-line bg-cream/30 p-1.5"
+        class="max-h-104 space-y-1.5 overflow-y-auto rounded-field bg-sand/40 p-1.5"
       >
         <li
           v-for="row in filteredVisibleRows"
@@ -1381,11 +1381,11 @@ watch(() => successfulRows.value.length, (len) => {
           >{{ detailFor(row) }}</span>
           <span
             v-if="row.platform && row.platform !== 'generic'"
-            class="rounded-full bg-forest px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-cream uppercase"
+            class="rounded-cell bg-forest px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-cream uppercase"
           >{{ row.platform }}</span>
           <span
             v-if="row.persisted"
-            class="inline-flex items-center gap-1 rounded-full bg-ok-tile px-1.5 py-0.5 text-[10px] font-bold text-ok"
+            class="inline-flex items-center gap-1 rounded-cell bg-ok-tile px-1.5 py-0.5 text-[11px] font-bold text-ok"
           >
             <IconDatabase :size="10" aria-hidden="true" /> saved
           </span>
