@@ -44,6 +44,10 @@ npm run build      # or: npm run generate (fully static)
 ./run.sh           # bootstrapper for Tauri desktop app
 ```
 
+## Release the desktop app
+
+See [`docs/RELEASING.md`](docs/RELEASING.md) for the complete release guide, including version-tag releases, manual GitHub Actions runs, and Windows installer builds.
+
 ## Features & Implementation Memory
 
 - **Selective Platform Validation:** Automatically filters out non-testable third-party tracking/analytics cookies and tests only registered platform profiles.
