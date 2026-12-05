@@ -15,6 +15,15 @@ on:
         description: 'Mark as pre-release?'
         type: boolean
         default: false
+      platform:
+        description: 'Build one platform or all desktop platforms'
+        type: choice
+        options:
+          - all
+          - windows
+          - macOS
+          - Linux
+        default: all
   push:
     tags:
       - 'v*'
@@ -53,6 +62,7 @@ jobs:
   build-desktop:
     name: Build (${{ matrix.os-name }})
     needs: test-and-lint
+    if: inputs.platform == 'all' || inputs.platform == '' || matrix.os-name == inputs.platform
     runs-on: ${{ matrix.platform }}
     strategy:
       fail-fast: false
@@ -135,7 +145,16 @@ jobs:
         run: |
           echo "Packaging built-in Chrome for Windows Desktop installer..."
           mkdir -p src-tauri/resources/chromium
-          PUPPETEER_SKIP_DOWNLOAD=false npx @puppeteer/browsers install chrome@stable --platform win64 --path src-tauri/resources/chromium || echo "Puppeteer browser download warning (fallback to Edge)"
+          PUPPETEER_SKIP_DOWNLOAD=false npx @puppeteer/browsers install chrome@stable --platform win64 --path src-tauri/resources/chromium
+
+      - name: Verify Windows desktop resources
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          test -f src-tauri/resources/node.exe
+          test -f src-tauri/icons/icon.ico
+          test -d src-tauri/resources/chromium
+          echo "Windows runtime, icon, and Chromium resources are ready."
 
       - name: Determine release tag
         id: tag_info
