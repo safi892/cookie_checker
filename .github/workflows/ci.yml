@@ -1,9 +1,8 @@
 name: CI Tests & Checks
 
 on:
+  # Run checks automatically for every branch push.
   push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
