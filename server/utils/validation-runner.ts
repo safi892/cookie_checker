@@ -344,7 +344,8 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
       if (outcome.status === 'VALID') {
         step(bundle, 'PERSIST', 'active')
         try {
-          await persistValidatedSession(bundle, profile, outcome, durationMs)
+          const persistedId = await persistValidatedSession(bundle, profile, outcome, durationMs)
+          job.persistedSessionIds.add(persistedId)
           persisted = true
           step(bundle, 'PERSIST', 'done', `Saved to SQLite (${durationMs}ms)`)
         } catch {
@@ -387,6 +388,9 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
     const browserGate = new ConcurrencyGate(deriveBrowserBudget(limit, freemem()))
     /** Tier-2 tasks prepared while the browser budget was full. */
     const browserQueue: BrowserTask[] = []
+    // Keep the producer close to the consumers. Without a bound, a large folder can
+    // enqueue every browser task faster than Chromium can finish them and exhaust RAM.
+    const maxBrowserQueue = Math.max(limit, browserGate.capacity * 4)
 
     console.log(
       `[Validation] threads=${limit} · perDomain=${domainLimiter.maxPerDomain} · browserBudget=${browserGate.capacity} · freeRamMB=${Math.round(freemem() / 1024 / 1024)}`,
@@ -402,6 +406,19 @@ const REQUIRED_AUTH_COOKIES: Record<string, string[]> = {
 
     async function worker(workerIndex: number) {
       while (!job.cancelled) {
+        // Apply backpressure before pulling another bundle. This keeps the streamed folder
+        // iterator from accumulating an unbounded number of browser tasks in memory.
+        if (browserQueue.length >= maxBrowserQueue) {
+          if (!browserGate.tryAcquire()) await browserGate.acquire()
+          const queued = browserQueue.shift()
+          if (queued) {
+            await runWithBrowserSlot(queued)
+          } else {
+            browserGate.release()
+          }
+          continue
+        }
+
         // Queued browser work goes first, but only when a slot is free: while the source still
         // has bundles, the remaining workers must stay free for fast-HTTP sessions instead of
         // parking behind the browser tier.
@@ -474,7 +491,7 @@ async function persistValidatedSession(
   profile: SiteProfile,
   outcome: ValidationOutcome,
   durationMs?: number,
-): Promise<void> {
+): Promise<string> {
   const id = randomUUID()
   const checkedAt = toSqlDateTime(new Date().toISOString())
   const db = getDb()
@@ -543,4 +560,5 @@ async function persistValidatedSession(
     }
   })
   save()
+  return id
 }

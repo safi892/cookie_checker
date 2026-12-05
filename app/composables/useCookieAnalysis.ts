@@ -285,59 +285,64 @@ export function useCookieAnalysis() {
     await nextTick()
     await new Promise((r) => setTimeout(r, 0))
 
-    const filesData: { name: string; text: string; size: number }[] = []
-    const fileIssues: ParseIssue[] = []
+    // Do not retain the whole folder's text or send it in one structured-clone
+    // operation. Large cookie folders can otherwise briefly require several copies
+    // of the input (File objects, strings, worker payload and parsed arrays).
+    const READ_BATCH_SIZE = 32
+    const READ_CONCURRENCY = 8
+    let processed = 0
 
-    const READ_CONCURRENCY = 150
-    for (let i = 0; i < incoming.length; i += READ_CONCURRENCY) {
-      const chunk = incoming.slice(i, i + READ_CONCURRENCY)
-      await Promise.all(
-        chunk.map(async (file) => {
-          try {
-            const text = await readText(file)
-            filesData.push({ name: file.name, text, size: file.size })
-          } catch {
-            fileIssues.push({
-              file: file.name,
-              lineNumber: 0,
-              snippet: '[file content hidden]',
-              code: 'FILE_READ_FAILED',
-              reason: 'The file could not be read.',
-              recoverable: true,
-            })
-          }
-        }),
-      )
+    for (let i = 0; i < incoming.length; i += READ_BATCH_SIZE) {
+      const chunk = incoming.slice(i, i + READ_BATCH_SIZE)
+      const filesData: { name: string; text: string; size: number }[] = []
+      const fileIssues: ParseIssue[] = []
 
-      const processed = Math.min(incoming.length, i + READ_CONCURRENCY)
-      const percent = Math.round((processed / incoming.length) * 35)
-      progressPercent.value = percent
-      progressText.value = `Reading files: ${processed.toLocaleString()} / ${incoming.length.toLocaleString()} (${percent}%)`
+      for (let j = 0; j < chunk.length; j += READ_CONCURRENCY) {
+        const readChunk = chunk.slice(j, j + READ_CONCURRENCY)
+        await Promise.all(
+          readChunk.map(async (file) => {
+            try {
+              const text = await readText(file)
+              filesData.push({ name: file.name, text, size: file.size })
+            } catch {
+              fileIssues.push({
+                file: file.name,
+                lineNumber: 0,
+                snippet: '[file content hidden]',
+                code: 'FILE_READ_FAILED',
+                reason: 'The file could not be read.',
+                recoverable: true,
+              })
+            }
+          }),
+        )
+        processed += readChunk.length
+        const percent = Math.round((processed / incoming.length) * 35)
+        progressPercent.value = percent
+        progressText.value = `Reading files: ${processed.toLocaleString()} / ${incoming.length.toLocaleString()} (${percent}%)`
+        await new Promise((r) => setTimeout(r, 0))
+      }
 
-      // Cooperative yield so the browser can paint and remain fully responsive
+      if (filesData.length > 0) {
+        await addCookieTextFiles(filesData, fileIssues)
+      } else if (fileIssues.length > 0) {
+        issues.value = [...issues.value, ...fileIssues]
+        files.value = [
+          ...files.value,
+          ...chunk.map((file) => ({ name: file.name, size: file.size, cookies: 0, issues: 1 })),
+        ]
+        summary.value = buildSummary(records.value, files.value.length, issues.value.length)
+      }
+
+      // Release each batch's large strings before reading the next batch.
       await new Promise((r) => setTimeout(r, 0))
     }
 
-    if (filesData.length === 0) {
-      issues.value = [...issues.value, ...fileIssues]
-      files.value = [
-        ...files.value,
-        ...incoming.map((file) => ({
-          name: file.name,
-          size: file.size,
-          cookies: 0,
-          issues: 1,
-        })),
-      ]
-      checkedAt.value = Date.now()
-      summary.value = buildSummary([], files.value.length, issues.value.length)
+    if (files.value.length === 0) {
       analyzing.value = false
       progressPercent.value = 100
       progressText.value = ''
-      return
     }
-
-    await addCookieTextFiles(filesData, fileIssues)
   }
 
   function removeFile(name: string): void {

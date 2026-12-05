@@ -415,7 +415,7 @@ export function useCookieValidation() {
       if (pendingFrames.length) applyFrames(pendingFrames.splice(0))
       running.value = false
       activeId.value = null
-      jobId.value = null
+      // Keep the finished job ID so partial results can be exported after Stop.
       if (streamAbortController?.signal === signal) {
         streamAbortController = null
       }
@@ -515,15 +515,8 @@ export function useCookieValidation() {
   /** Stop the running job on the server; its stream then ends on its own. */
   async function cancel(): Promise<void> {
     const currentJobId = jobId.value
-    if (streamAbortController) {
-      streamAbortController.abort()
-      streamAbortController = null
-    }
-    running.value = false
-    if (runStartedAt.value && !runFinishedAt.value) {
-      runFinishedAt.value = Date.now()
-      runDurationMs.value = runFinishedAt.value - runStartedAt.value
-    }
+    // Set the server flag before closing the stream. This guarantees that the
+    // partial-results export cannot race with bundles still being pulled.
     try {
       await apiFetch('/api/validation/cancel', { method: 'POST', body: { jobId: currentJobId } })
     } catch {
@@ -533,6 +526,15 @@ export function useCookieValidation() {
         message: 'The validation job could not be stopped immediately.',
         recoverable: true,
       }].slice(-32)
+    }
+    if (streamAbortController) {
+      streamAbortController.abort()
+      streamAbortController = null
+    }
+    running.value = false
+    if (runStartedAt.value && !runFinishedAt.value) {
+      runFinishedAt.value = Date.now()
+      runDurationMs.value = runFinishedAt.value - runStartedAt.value
     }
   }
 

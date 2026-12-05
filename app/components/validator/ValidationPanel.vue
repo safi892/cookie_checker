@@ -20,6 +20,7 @@ const {
   activeId,
   activeSteps,
   running,
+  jobId,
   bundles,
   testableCount,
   doneCount,
@@ -37,6 +38,7 @@ const {
   cancel,
   resume,
 } = useCookieValidation()
+const { exporting, exportSessions } = useSessionExport()
 
 // Live elapsed run timer
 const now = ref(Date.now())
@@ -64,6 +66,24 @@ onUnmounted(() => {
     timerInterval = null
   }
 })
+
+async function saveCompletedResults(): Promise<void> {
+  const id = jobId.value
+  if (!id || exporting.value) return
+
+  try {
+    let result: { ids: string[]; count: number; running: boolean }
+    for (let attempt = 0; attempt < 20; attempt++) {
+      result = await $fetch<{ ids: string[]; count: number; running: boolean }>(`/api/validation/results?jobId=${encodeURIComponent(id)}`)
+      if (!result.running) break
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    if (!result!.ids.length) return
+    await exportSessions(result!.ids, 'Partial Validation')
+  } catch {
+    // useSessionExport exposes the user-facing export error; keep the panel stable.
+  }
+}
 
 function formatDuration(ms: number): string {
   if (!ms || ms <= 0) return '0s'
@@ -702,6 +722,16 @@ watch(() => successfulRows.value.length, (len) => {
       >
         <IconRotateCw :size="15" aria-hidden="true" />
         {{ doneCount ? 'Re-validate' : 'Validate sessions' }}
+      </button>
+      <button
+        v-if="!running && validCount > 0 && jobId"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-field border border-green bg-ok-tile px-4 py-2 text-[13px] font-bold text-green transition-colors hover:bg-green hover:text-cream disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+        :disabled="exporting"
+        @click="saveCompletedResults"
+      >
+        <IconDownload :size="15" aria-hidden="true" />
+        {{ exporting ? 'Saving…' : 'Save completed results' }}
       </button>
 
       <!-- Parallel Worker Concurrency Control -->

@@ -18,6 +18,8 @@ export interface ValidationJob {
   total: number
   doneCount: number
   validCount: number
+  /** Database IDs saved by this job, retained so a stopped run can be exported immediately. */
+  persistedSessionIds: Set<string>
   /** Latest status per bundle; bounded to a sliding window of recent bundles to prevent unbounded memory growth. */
   statuses: Map<string, Extract<PipelineFrame, { kind: 'status' }>>
   /** Small replay window for recent step activity after a reconnect. */
@@ -49,6 +51,7 @@ export function createJob(id: string, total: number): ValidationJob {
     total,
     doneCount: 0,
     validCount: 0,
+    persistedSessionIds: new Set(),
     statuses: new Map(),
     recentEvents: [],
     subscribers: new Set(),
