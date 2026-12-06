@@ -884,15 +884,25 @@ pub fn run() {
 
                 log_server_event(&diag_state, &app_data_dir, &format!("Launching backend server: {:?} {:?}", node_exe, server_script));
                 let mut cmd = std::process::Command::new(&node_exe);
-                cmd.arg(&server_script);
 
-                // Run from the server directory so relative module resolutions and SQLite paths work cleanly
+                // Run from the server directory and pass a relative script name. On Windows,
+                // passing an absolute Windows PathBuf to Node can be reduced to the drive token by
+                // command-line parsing, causing Node to stat the drive root and fail with EISDIR.
                 if let Some(parent) = server_script.parent() {
                     cmd.current_dir(parent);
+                    let script_name = server_script
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("index.mjs");
+                    cmd.arg(script_name);
                     let node_modules = parent.join("node_modules");
                     if node_modules.is_dir() {
                         cmd.env("NODE_PATH", node_modules.to_string_lossy().to_string());
                     }
+                } else {
+                    // A discovered server script should always have a parent, but keep
+                    // the fallback explicit for unusual resource paths.
+                    cmd.arg(&server_script);
                 }
 
                 cmd.env("PORT", "3000");
